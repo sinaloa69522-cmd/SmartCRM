@@ -55,7 +55,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--head);z-index:5;gap:0;padding
 .top{flex-wrap:wrap;gap:8px 10px;padding-block:12px}.top strong{flex:1 0 100%}.top select{flex:1;max-width:none}.of{grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:10px;border-bottom:1px solid var(--line)}.kan{grid-auto-columns:82%}.row.v{flex-wrap:wrap}.row.v>.g{flex-basis:55%}form.gr{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
-<header><div class="w"><div class="top"><strong id="marca">Mi negocio</strong><select id="cia" aria-label="Compañía"></select><button data-a="ir" data-v="ajustes">Ajustes</button></div>
+<header><div class="w"><div class="top"><strong id="marca">Mi negocio</strong><select id="cia" aria-label="Compañía"></select><button data-a="instalar" id="binst" hidden>Instalar app</button><button data-a="ir" data-v="ajustes">Ajustes</button></div>
 <nav aria-label="Secciones"><a href="#hoy">Hoy</a><a href="#clientes">Clientes</a><a href="#ventas">Trabajos</a><a href="#pendientes">Agenda</a><a href="#cobros">Cobros</a><a href="#subs">Subs</a></nav></div></header>
 <div id="aviso" role="status" hidden><div class="w"><p></p><button data-a="salirdemo">Salir del ejemplo</button><button data-a="entrar" id="bent" hidden>Entrar</button></div></div>
 <main>
@@ -72,6 +72,7 @@ nav{position:fixed;inset:auto 0 0;background:var(--head);z-index:5;gap:0;padding
 <div style="display:grid;gap:12px"><h2>Tus datos</h2><p class="mut">Descarga una copia para abrirla en Excel cuando quieras.</p><div class="acts"><button data-a="csv" data-k="clientes">Descargar clientes</button><button data-a="csv" data-k="ventas">Descargar trabajos</button><button data-a="csv" data-k="subs">Descargar subs</button><button data-a="csv" data-k="pendientes">Descargar agenda</button></div><div class="acts"><button data-a="importar">Importar clientes de Excel</button><button data-a="demo">Ver con datos de ejemplo</button></div></div></div></section>
 </main>
 <dialog id="dlog" aria-labelledby="dl-t"><div class="in"><div class="ht"><h2 id="dl-t">Entra a tu CRM</h2><button data-a="cerrar">Cerrar</button></div><form id="flog" style="display:grid;gap:14px"><label class="l">Correo<input id="lc-e" type="email" autocomplete="username" required></label><label class="l">Contraseña<input id="lc-p" type="password" autocomplete="current-password" required></label><p id="lc-m" class="bad" role="alert"></p><div class="acts"><button class="pri">Entrar</button><button type="button" data-a="olvide">Olvidé mi contraseña</button></div></form></div></dialog>
+<dialog id="dinst" aria-labelledby="dn-t"><div class="in"><div class="ht"><h2 id="dn-t">Instalar la app</h2><button data-a="cerrar">Cerrar</button></div><div id="dn-p"></div></div></dialog>
 <dialog id="ficha" aria-labelledby="fi-n"><div class="in"><div class="ht"><h2 id="fi-n"></h2><button data-a="cerrar">Cerrar</button></div><div id="fi-d" style="display:grid;gap:12px"></div>
 <form id="fnota" style="display:grid;gap:8px"><label class="l">Anotar una llamada, visita o acuerdo<textarea id="nota" maxlength="4000" required></textarea></label><button class="pri" style="justify-self:start">Guardar nota</button></form><div id="fi-h"></div></div></dialog>
 <dialog id="dform" aria-labelledby="df-t"><div class="in"><div class="ht"><h2 id="df-t"></h2><button data-a="cerrar">Cancelar</button></div><form id="fo" class="gr"></form><div id="fo-x"></div></div></dialog>
@@ -235,6 +236,9 @@ const A={ir:b=>location.hash=b.dataset.v,mas(){lim+=300;pinta()},ficha:b=>abreFi
  async deshacer(){const u=undo;$('toast').hidden=true;undo=null;if(u)await haz(u)},
  importar(){$('dimp').showModal();previa()},hazimp:importa,csv:b=>baja(b.dataset.k),
  demo(){demo=ejemplo();location.hash='hoy';ruta()},entrar(){$('lc-m').textContent='';if(!$('dlog').open)$('dlog').showModal();$('lc-e').focus()},async salir(){await nube.salir()},async olvide(){const e=$('lc-e').value.trim(),m=$('lc-m');if(!e){m.textContent='Escribe tu correo primero.';return}try{await nube.olvide(e);m.textContent='Si ese correo tiene usuario, recibirá un enlace para cambiar la contraseña.'}catch(x){m.textContent=logErr(x)}},
+ async instalar(){if(inst){const e=inst;inst=null;e.prompt();try{await e.userChoice}catch{}return}
+  const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||(/Mac/.test(u)&&navigator.maxTouchPoints>1),pasos=ios?['Toca el botón Compartir, el cuadro con una flecha hacia arriba.','Elige «Agregar a inicio».','Toca «Agregar».']:/Android/.test(u)?['Abre el menú del navegador, los tres puntos.','Elige «Instalar app» o «Agregar a pantalla principal».','Confirma con «Instalar».']:['Abre esta página en Chrome o Edge.','Abre el menú del navegador, los tres puntos.','Busca «Instalar SmartCRM» o «Aplicaciones» y confirma.'];
+  $('dn-p').innerHTML=`<ol style="margin:0;padding-left:22px;display:grid;gap:8px">${pasos.map(x=>`<li>${x}</li>`).join('')}</ol><p class="mut" style="margin-top:14px">Si ya la instalaste, búscala entre tus aplicaciones.</p>`;$('dinst').showModal()},
  salirdemo(){demo=null;undo=null;$('toast').hidden=true;ruta()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'));if(d.id==='ficha')fichaId=null;if(d.id==='dform')form=null});
@@ -244,6 +248,13 @@ let dr=null;const K=$('kan'),off=()=>K.querySelectorAll('.on').forEach(c=>c.clas
 K.addEventListener('dragstart',e=>{const c=e.target.closest?.('.card');if(c){dr=c.dataset.id;e.dataTransfer.setData('text/plain',dr);e.dataTransfer.effectAllowed='move'}});K.addEventListener('dragover',e=>{const c=e.target.closest('.col');if(dr&&c){e.preventDefault();if(!c.classList.contains('on')){off();c.classList.add('on')}}});K.addEventListener('drop',e=>{const c=e.target.closest('.col');e.preventDefault();off();if(dr&&c)mueve(dr,c.dataset.e);dr=null});K.addEventListener('dragend',()=>{dr=null;off()});
 addEventListener('hashchange',ruta);
 let dia=hoy();setInterval(()=>{if(dia!==hoy()){dia=hoy();pinta()}},60000);
+// ---------- instalar (solo en la página propia)
+let inst=null;if(!window.claude&&/^http/.test(location.protocol)){for(const[r,h]of[['manifest','manifest.webmanifest'],['apple-touch-icon','iconos/apple-touch-icon.png'],['icon','iconos/icono-192.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
+ const m=document.createElement('meta');m.name='theme-color';m.content='#00463c';document.head.append(m);
+ $('binst').hidden=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('binst').hidden=false});
+ addEventListener('appinstalled',()=>{inst=null;$('binst').hidden=true;toast('App instalada. Ábrela desde tus aplicaciones.')});
+ navigator.serviceWorker?.register('sw.js').catch(()=>{})}
 // ---------- arranque
 const logErr=e=>({...Object.fromEntries(['invalid-credential','wrong-password','user-not-found'].map(k=>['auth/'+k,'El correo o la contraseña no son correctos.'])),'auth/invalid-email':'Ese correo no es válido.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'No hay internet.','auth/user-disabled':'Ese usuario está desactivado.'}[e?.code]||'No se pudo entrar. Intenta otra vez.');
 $('flog').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.pri');if(b.disabled)return;b.disabled=true;$('lc-m').textContent='';try{await nube.entrar($('lc-e').value.trim(),$('lc-p').value);$('lc-p').value='';$('dlog').close()}catch(x){$('lc-m').textContent=logErr(x)}b.disabled=false});

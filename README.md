@@ -13,6 +13,7 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 - `nube.js`: la conexión con Firebase (entrada con contraseña y base de datos).
 - `firebase-config.js`: los datos de tu proyecto de Firebase. No son secretos.
 - `firestore.rules`: ejemplo de los permisos que se pegan en Firebase, en Firestore > Rules.
+- `manifest.webmanifest`, `sw.js` e `iconos/`: lo que permite instalarla como app.
 - `vendor/firebase.js`: la librería oficial de Firebase 13.5.1, en un solo archivo.
 
 Los datos de clientes se guardan en Firebase, no en este repositorio. No subas aquí archivos con datos de clientes: el repositorio es público.
