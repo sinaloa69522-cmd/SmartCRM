@@ -9,8 +9,15 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 
 ## Cómo funciona
 
-Toda la app está en `index.html`, sin instalación ni compilación.
+- `index.html`: toda la app, sin instalación ni compilación.
+- `nube.js`: la conexión con Firebase (entrada con contraseña y base de datos).
+- `firebase-config.js`: los datos de tu proyecto de Firebase. No son secretos.
+- `firestore.rules`: ejemplo de los permisos que se pegan en Firebase, en Firestore > Rules.
+- `vendor/firebase.js`: la librería oficial de Firebase 13.5.1, en un solo archivo.
 
-Los datos se guardan con la base de datos de los artifacts de claude.ai, fuera de este repositorio. Si abres `index.html` por tu cuenta (en tu computadora o en GitHub Pages), solo funciona el modo de ejemplo y no se guarda nada.
+Los datos de clientes se guardan en Firebase, no en este repositorio. No subas aquí archivos con datos de clientes: el repositorio es público.
 
-No subas aquí archivos con datos de clientes: el repositorio es público.
+## Dar acceso a otra persona
+
+1. En Firebase, abre Authentication > Users > Add user y crea su usuario.
+2. En Firestore > Rules, agrega su correo a la lista, en minúsculas, y publica. Todas las personas de la lista pueden ver y cambiar todo.
