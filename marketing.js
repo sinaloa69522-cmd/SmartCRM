@@ -50,7 +50,7 @@ let campana = null; // campaña abierta, para no volver a sugerirla después de 
 $('pb-i').addEventListener('change', () => { const v = getV(pubId); if (v) $('pb-x').value = textoPub(v, $('pb-i').value === 'Español'); });
 $('fcam').addEventListener('submit', () => { if (campana && grupo().length) { const x = campana; campana = null; haz(() => pospone(x, 60)); } });
 Object.assign(A, {
-  publica(b) { const v = getV(b.dataset.id); if (!v) return; pubId = b.dataset.id; $('pb-i').value = 'English'; $('pb-x').value = textoPub(v, false); $('pb-c').hidden = !navigator.share; $('dpub').showModal(); },
+  publica(b) { const v = getV(b.dataset.id); if (!v) return; pubId = b.dataset.id; $('pb-i').value = 'English'; $('pb-x').value = textoPub(v, false); $('pb-c').hidden = !navigator.share; $('pb-r').innerHTML = REDES.filter(([k]) => okRed(dat().redes?.[k])).map(([k, n]) => `<a class="btn" target="_blank" rel="noopener" href="${esc(dat().redes[k])}">Abrir ${n}</a>`).join(''); $('dpub').showModal(); },
   async pubcopia() { try { await navigator.clipboard.writeText($('pb-x').value); toast('Texto copiado. Pégalo en tu publicación.'); } catch { $('pb-x').select(); toast('No se pudo copiar. Selecciona el texto y cópialo.'); } },
   async pubmanda() { try { await navigator.share({ text: $('pb-x').value }); } catch {} }, // cerrar el menú de compartir no es un error
   pubfotos() { const i = pubId; $('dpub').close(); abreForm('ventas', i); },

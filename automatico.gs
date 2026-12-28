@@ -72,7 +72,7 @@ function avisos(A) {
   const av = activo(A, 'autoAvisos', true), resp = activo(A, 'autoLead', false), ia = claveIA() && activo(A, 'ia', false) && activo(A, 'iaLeads', true);
   if (av || resp || ia) lista('leads').slice(0, 100).forEach(l => {
     if (!nuevo('leads', l.id)) return;
-    if (ia) guarda('ia/lead-' + l.id, { tipo: 'lead', auto: true, estado: 'Pide', pedido: new Date().toISOString(), datos: JSON.stringify({ compania: marca(A, l.cia), nombre: String(l.nombre || '').split(' ')[0].slice(0, 40), servicio: String(l.servicio || ''), mensaje: String(l.mensaje || '') }) });
+    if (ia) guarda('ia/lead-' + l.id, { tipo: 'lead', auto: true, estado: 'Pide', pedido: new Date().toISOString(), datos: JSON.stringify({ compania: marca(A, l.cia), nombre: String(l.nombre || '').split(' ')[0].slice(0, 40), servicio: String(l.servicio || ''), mensaje: String(l.mensaje || '').replace(/^\[[a-z]+\] ?/, '') }) });
     if (av && MailApp.getRemainingDailyQuota() > 10) MailApp.sendEmail({ to: yo(), subject: (en ? 'New lead: ' : 'Lead nuevo: ') + String(l.nombre).slice(0, 80), body: [l.nombre, l.telefono, l.correo, l.direccion, l.servicio, l.mensaje].filter(Boolean).join('\n') + '\n\n' + abre + APP });
     if (resp && esCorreo(l.correo) && MailApp.getRemainingDailyQuota() > 40) manda(A, l.cia, l.correo, 'We received your request / Recibimos tu solicitud', 'Thank you for contacting us. We received your request and will get back to you soon.\n\nGracias por comunicarte. Recibimos tu solicitud y pronto te contactamos.\n\n' + marca(A, l.cia));
   });

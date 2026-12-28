@@ -15,6 +15,7 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 - `formulario.html`: el formulario público que manda leads al CRM.
 - `estimado.html`: la página donde el cliente ve y firma su estimado desde un enlace privado.
 - `portal.js` y `portal.html`: el portal donde el cliente ve el avance, documentos, fotos y saldo de su trabajo.
+- `formulario.html`: formulario público. `o=` dice de qué red vino y `e=1` lo muestra dentro del website del dueño. La red viaja al inicio del mensaje («[facebook] …») para no cambiar las reglas de Firebase.
 - `marketing.js`: el agente de marketing. Sugiere a quién volver a buscar, publicaciones y campañas de temporada, y muestra de dónde llegan los clientes.
 - `llamada.js`: registra una llamada a partir del resumen pegado o de una captura de la recepcionista del teléfono. Lee la imagen en el aparato con Tesseract, en `vendor/ocr/`.
 - `ia.js`: la inteligencia artificial opcional. La app deja la petición en `ia/`, `automatico.gs` llama a Claude con la clave del dueño y guarda ahí el borrador.
