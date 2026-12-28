@@ -23,22 +23,33 @@ ${fac && (link || d.pago?.texto) && t.tot > pg ? `<h3 style="margin-top:20px">${
   const luz = c => { const [r, g, b] = c.map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
   const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return [d ? 60 * (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; };
   const deHsl = (h, s, l) => [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
-  const VARS = ['marca', 'tinta', 'barra', 'head', 'lime', 'bg', 'ink', 'mut', 'line', 'soft'];
+  const VARS = ['marca', 'tinta', 'barra', 'head', 'lime', 'bg', 'ink', 'mut', 'line', 'soft', 'btn', 'btnink', 'franja'];
   function tema(a, b) {
     const R = document.documentElement.style; if (!hexOk(a) || (a.toLowerCase() === BASE[0] && (b || '').toLowerCase() === BASE[1])) { VARS.forEach(v => R.removeProperty('--' + v)); return; }
     const [h, s, l0] = hsl(rgb(a)), [h2, s2] = hsl(rgb(hexOk(b) ? b : a)), H = (x, y, z) => aHex(deHsl(x, y, z)), g = Math.min(s, .25);
     let l = l0; while (l > .04 && 1.05 / (luz(deHsl(h, s, l)) + .05) < 7) l -= .01; // texto blanco encima: contraste de 7 a 1
     const V = { marca: H(h, s, l), tinta: H(h, Math.min(s, .7), .11), barra: `light-dark(${H(h, s, l)},${H(h, Math.min(s, .6), .7)})`, head: `light-dark(${H(h, s, l)},${H(h, g, .06)})`, lime: H(h2, Math.min(s2, .75), .9), bg: `light-dark(#fff,${H(h, g, .085)})`, ink: `light-dark(${H(h, g, .1)},${H(h, g, .95)})`, mut: `light-dark(${H(h, g / 2, .36)},${H(h, g / 2, .7)})`, line: `light-dark(${H(h, g / 1.5, .85)},${H(h, g, .22)})`, soft: `light-dark(${H(h, g, .955)},${H(h, g, .14)})` };
+    // Botones y franja con el color de acento tal cual; el texto va en blanco o en oscuro, según se lea mejor.
+    let c = rgb(hexOk(b) ? b : a); if (luz(c) > .75) c = rgb(V.marca); const cl = 1.05 / (luz(c) + .05) >= 4.5 ? '#ffffff' : (luz(c) + .05) / (luz(rgb(V.tinta)) + .05) >= 4.5 ? V.tinta : '#000000';
+    let o = c; if (luz(c) < .09) o = rgb(V.lime); const ol = o === c ? cl : V.tinta; // en modo oscuro un acento oscuro no se vería
+    Object.assign(V, { btn: `light-dark(${aHex(c)},${aHex(o)})`, btnink: `light-dark(${cl},${ol})`, franja: aHex(c) });
     for (const v of VARS) R.setProperty('--' + v, V[v]);
   }
   // Los dos colores que más pesan en el logo, sin contar el fondo blanco.
   async function delLogo(src) {
-    const im = new Image(); im.src = src; await im.decode(); const k = Math.min(1, 120 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const im = new Image(); im.src = src; await im.decode(); const k = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
     const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const D = x.getImageData(0, 0, c.width, c.height).data, G = new Map(); let n = 0;
-    for (let i = 0; i < D.length; i += 4) { const p = [D[i], D[i + 1], D[i + 2]]; if (D[i + 3] < 160 || Math.min(...p) > 228) continue; n++; const q = p.map(v => v >> 5).join(), o = G.get(q) || [0, 0, 0, 0]; o[0]++; p.forEach((v, j) => { o[j + 1] += v; }); G.set(q, o); }
+    // Solo cuentan bloques parejos de 2x2: los bordes suavizados crean tonos que no son del logo.
+    const w4 = c.width * 4, igual = (i, j) => j < D.length && [0, 1, 2, 3].every(q => Math.abs(D[i + q] - D[j + q]) < 22);
+    for (const estricto of [true, false]) { if (n > 60) break; n = 0; G.clear();
+    for (let i = 0; i < D.length; i += 4) { if (estricto && !(igual(i, i + 4) && igual(i, i + w4) && igual(i, i + w4 + 4))) continue; const p = [D[i], D[i + 1], D[i + 2]]; if (D[i + 3] < 160 || Math.min(...p) > 228) continue; n++; const q = p.map(v => v >> 5).join(), o = G.get(q) || [0, 0, 0, 0]; o[0]++; p.forEach((v, j) => { o[j + 1] += v; }); G.set(q, o); } }
     if (!n) return null;
-    const L = [...G.values()].map(o => { const p = [o[1] / o[0], o[2] / o[0], o[3] / o[0]], cr = (Math.max(...p) - Math.min(...p)) / 255; return { p, n: o[0], cr, h: hsl(p)[0], w: o[0] * (.12 + cr) }; }).sort((a, b) => b.w - a.w);
-    const u = L[0], z = L.find(y => y.cr > .25 && y.n > n * .02 && (u.cr < .15 || Math.min(Math.abs(y.h - u.h), 360 - Math.abs(y.h - u.h)) > 35)) || u; return [aHex(u.p), aHex(z.p)];
+    // Tonos realmente distintos entre sí, de más a menos peso. Cuentan también negro, gris y dos tonos del mismo color.
+    const L = [...G.values()].map(o => { const p = [o[1] / o[0], o[2] / o[0], o[3] / o[0]]; return { p, n: o[0], w: o[0] * (.2 + (Math.max(...p) - Math.min(...p)) / 255) }; }).sort((a, b) => b.w - a.w), S = [];
+    const lejos = (a, b) => Math.hypot((a[0] - b[0]) * .8, a[1] - b[1], (a[2] - b[2]) * .7) > 62;
+    for (const y of L) { if (S.length === 5) break; if ((!S.length || y.n > n * .012) && S.every(z => lejos(z.p, y.p))) S.push(y); }
+    const T = S.map(y => aHex(y.p)), dos = S.slice(0, 2).sort((a, b) => luz(a.p) - luz(b.p)).map(y => aHex(y.p)); // el más oscuro va en el encabezado
+    return { dos: [dos[0], dos[1] || dos[0]], todos: T };
   }
   const lienzo = L => {
     const x = L.getContext('2d'); let d = false; const p = e => { const r = L.getBoundingClientRect(); return [(e.clientX - r.left) * L.width / r.width, (e.clientY - r.top) * L.height / r.height]; };

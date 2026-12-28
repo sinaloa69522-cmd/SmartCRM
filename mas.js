@@ -279,15 +279,18 @@ const ponTema = (a, b) => { const k = a + b; if (k === temaDe) return; temaDe = 
 try { const t = JSON.parse(localStorage.getItem('tema')); if (t) ponTema(t[0], t[1]); } catch {} // para no ver otro color al abrir
 function marcaTema() {
   if (demo || !listos.has('ajustes') || (vista === 'ajustes' && $('fcfg')._t)) return; const D = dat(), L = imgOk(D.logo);
-  if (P.hexOk(D.color1)) { ponTema(D.color1, D.color2); try { localStorage.setItem('tema', JSON.stringify([D.color1, D.color2])); } catch {} return; }
+  if (P.hexOk(D.color1) && !(L && D.color1 === D.color2 && logoVisto !== L)) { ponTema(D.color1, D.color2); try { localStorage.setItem('tema', JSON.stringify([D.color1, D.color2])); } catch {} return; }
   if (!L) { ponTema(...P.BASE); return; } if (logoVisto === L) return; logoVisto = L;
-  // Logo guardado antes de que existieran los colores: se sacan una vez. Solo el dueño puede guardarlos.
-  P.delLogo(L).then(async c => { if (!c) return; ponTema(...c); if (dat().color1 === undefined) await put('ajustes', 'negocio', { color1: c[0], color2: c[1] }); }).catch(() => {});
+  // Logo guardado antes de que existieran los colores: se sacan una vez. También se repite si solo se había encontrado uno. Solo el dueño puede guardarlos.
+  P.delLogo(L).then(async r => { const c = r?.dos, D = dat(); if (!c) return; if (D.color1 === undefined || (D.color1 === D.color2 && c[0] !== c[1])) { ponTema(...c); await put('ajustes', 'negocio', { color1: c[0], color2: c[1] }); } else ponTema(D.color1, D.color2); }).catch(() => {});
 }
-async function usaColores() { const L = imgOk($('c-logo').value); if (!L) { toast('Primero sube tu logo.'); return false; } const c = await P.delLogo(L).catch(() => null); if (!c) { toast('No encontré colores en ese logo. Elígelos a mano.'); return false; } colorea(c); return true; }
+async function usaColores() { const L = imgOk($('c-logo').value); if (!L) { toast('Primero sube tu logo.'); return false; } const c = await P.delLogo(L).catch(() => null); if (!c) { toast('No encontré colores en ese logo. Elígelos a mano.'); return false; } colorea(c.dos); tonos(); return true; }
+// Todos los colores del logo, para escoger con un toque
+async function tonos() { const L = imgOk($('c-logo')?.value), r = L && await P.delLogo(L).catch(() => null); document.querySelectorAll('.tonos').forEach(e => { e.innerHTML = (r?.todos || []).map(c => `<button type="button" data-a="tono" data-n="${e.dataset.n}" data-c="${c}" style="background:${c}" aria-label="Usar ${c}"></button>`).join(''); }); }
+const ajBase = V.ajustes; V.ajustes = () => { ajBase(); if (!document.querySelector('.tonos button')) tonos(); };
 function colorea([a, b]) { $('c-color1').value = a; $('c-color2').value = b; $('fcfg')._t = 1; ponTema(a, b); }
 $('fcfg').addEventListener('input', e => { if (/^c-color/.test(e.target.id)) ponTema($('c-color1').value, $('c-color2').value); });
-Object.assign(A, { async collogo() { if (await usaColores()) toast('Colores de tu logo. Toca Guardar ajustes.'); }, colbase() { colorea(P.BASE); toast('Colores originales. Toca Guardar ajustes.'); } });
+Object.assign(A, { tono(b) { const c = [$('c-color1').value, $('c-color2').value]; c[b.dataset.n - 1] = b.dataset.c; colorea(c); }, async collogo() { if (await usaColores()) toast('Colores de tu logo. Toca Guardar ajustes.'); }, colbase() { colorea(P.BASE); toast('Colores originales. Toca Guardar ajustes.'); } });
 $('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), k = Math.min(1, 320 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); $('c-logo').value = c.toDataURL('image/png'); $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; await usaColores(); toast('Logo y colores listos. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
 
 // ---------- acciones
