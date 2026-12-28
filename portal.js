@@ -15,12 +15,12 @@ function datosPortal(id) {
     docs: p.docs || [], fotos: (p.fotos || []).map(({ k, e, f }) => ({ k, e, f })),
   };
 }
-// Mantiene al día los portales y las facturas ya enviadas cuando cambia una etapa, un pago o tus ajustes.
+// Mantiene al día los portales y los documentos ya enviados y sin firmar cuando cambia una etapa, un pago o tus ajustes.
 let relojPor = 0, ocupado = false; const puestos = new Set();
 function sincroniza() { if (demo || !vivo) return; clearTimeout(relojPor); relojPor = setTimeout(sincronizaYa, 1200); }
 async function sincronizaYa() {
   if (demo || !vivo || listos.size < COLS.length) return; if (ocupado) { sincroniza(); return; } ocupado = true;
-  const T = [...all('ventas').filter(v => v.portal?.token).map(v => ['ventas', v.id, 'portalH', v.portalH, v.portal.token, () => datosPortal(v.id)]), ...all('estimados').filter(e => e.token && e.tipo === 'Factura').map(e => ['estimados', e.id, 'papelH', e.papelH, e.token, () => datosPapel(uno('estimados', e.id))])];
+  const T = [...all('ventas').filter(v => v.portal?.token).map(v => ['ventas', v.id, 'portalH', v.portalH, v.portal.token, () => datosPortal(v.id)]), ...all('estimados').filter(e => e.token && !e.firma).map(e => ['estimados', e.id, 'papelH', e.papelH, e.token, () => datosPapel(uno('estimados', e.id))])];
   try { for (const [col, id, campo, antes, k, arma] of T) { const s = JSON.stringify(arma()), h = huella(s); if (h === antes || puestos.has(k + h)) continue; await pub(k, s); puestos.add(k + h); await put(col, id, { [campo]: h }); } } catch {} // sin conexión: se reintenta con el siguiente cambio
   ocupado = false;
 }

@@ -16,7 +16,7 @@ try {
   if (!/^[a-f0-9]{32}$/.test(k)) throw 0;
   const r = await fetch(`${base}publicos/${k}?key=${C.apiKey}`); if (!r.ok) throw 0;
   const d = JSON.parse((await r.json()).fields.datos.stringValue), es = d.e.idioma === 'Español', t = (a, b) => es ? b : a;
-  document.documentElement.lang = es ? 'es' : 'en'; document.title = `${P.TX[d.e.idioma]?.[d.e.tipo] || 'Estimate'} ${d.neg?.nombre || ''}`;
+  P.tema(...(d.neg?.col || [])); document.documentElement.lang = es ? 'es' : 'en'; document.title = `${P.TX[d.e.idioma]?.[d.e.tipo] || 'Estimate'} ${d.neg?.nombre || ''}`;
   $('papel').innerHTML = P.html(d); $('papel').hidden = false; $('msg').hidden = true; $('pdf').hidden = false; $('pdf').textContent = t('Print or save PDF', 'Imprimir o guardar PDF'); $('pdf').onclick = () => print();
   if (!q.has('ver')) crea('v', {}).catch(() => {});
   const vencido = d.e.vence && d.e.vence < new Date(Date.now() - 864e5).toISOString().slice(0, 10);

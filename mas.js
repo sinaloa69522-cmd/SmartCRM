@@ -156,7 +156,7 @@ async function acepta(id, extra = {}) {
     await seguimientos({ ...v, etapa: 'r3' }, e.ventaId);
   });
 }
-const negocio = c => { const D = dat(); return { nombre: marca(c), logo: imgOk(D.logo), lineas: [D.direccion, D.telefono, D.correo, D.licencia && 'License: ' + D.licencia].filter(Boolean) }; };
+const negocio = c => { const D = dat(); return { nombre: marca(c), logo: imgOk(D.logo), ...(D.agua === 'No' && { agua: 'No' }), ...(P.hexOk(D.color1) && { col: [D.color1, D.color2] }), lineas: [D.direccion, D.telefono, D.correo, D.licencia && 'License: ' + D.licencia].filter(Boolean) }; };
 const datosPapel = e => { const c = cli(e.clienteId), v = e.ventaId && getV(e.ventaId), { token, creado, vistoEl, papelH, ventaId, clienteId, ...x } = e; return { e: x, neg: negocio(e.cia), cli: [c?.nombre, v?.direccion || c?.direccion, c?.telefono, c?.correo, v && esSeg(v) && v.claim && 'Claim: ' + v.claim].filter(Boolean), moneda: cfg().moneda, pagado: v ? pagado(v) : 0, pago: { link: dat().pagoLink || '', texto: dat().pagoTexto || '' } }; };
 const urlEst = k => new URL('estimado.html', location.href).href.split('?')[0] + '?k=' + k + (new URLSearchParams(location.search).has('emulador') ? '&emulador' : '');
 // El cliente ve una copia aparte, que solo se abre con un enlace imposible de adivinar.
@@ -244,7 +244,7 @@ V.hoy = () => {
   const L = all('leads').filter(l => !cia || !CIAS.includes(l.cia) || l.cia === cia).sort((a, b) => txt(b.creado).localeCompare(txt(a.creado)));
   hoyBase(); pon('hoyx', L.length ? `<h2>${pl(L.length, 'lead nuevo', 'leads nuevos')} de tu formulario</h2>${L.slice(0, 20).map(l => `<div class="row v"><div class="g"><b>${esc(txt(l.nombre))}</b><br><small>${esc([txt(l.servicio), txt(l.telefono), txt(l.correo), txt(l.direccion)].filter(Boolean).join(', '))}${txt(l.mensaje) ? '<br>' + esc(txt(l.mensaje, 1500)) : ''}</small></div><button class="pri" data-a="lead" data-id="${esc(l.id)}">Aceptar</button><button data-a="noLead" data-id="${esc(l.id)}">Descartar</button></div>`).join('')}` : '');
 };
-const urlForm = c => new URL('formulario.html', location.href).href + `?c=${c}&n=${encodeURIComponent(marca(c))}`;
+const urlForm = c => new URL('formulario.html', location.href).href + `?c=${c}&n=${encodeURIComponent(marca(c))}` + (P.hexOk(dat().color1) ? `&k1=${dat().color1.slice(1)}&k2=${txt(dat().color2).slice(1)}` : '');
 V.formulario = () => pon('lf', `<p>Pon este enlace en tu página, en Facebook, en Google o en un mensaje. Lo que la gente llene aparece en <b>Hoy</b> como lead nuevo.</p>${CIAS.map(c => `<div><h3>${esc(cfg()[c])}</h3><p style="overflow-wrap:anywhere;margin:6px 0 10px">${esc(urlForm(c))}</p><div class="acts"><button data-a="copia" data-id="${c}">Copiar enlace</button><a class="btn" target="_blank" rel="noopener" href="${esc(urlForm(c))}">Ver formulario</a></div></div>`).join('')}<p class="mut">Para que funcione, Firebase debe permitir leads nuevos. Se activa una sola vez, en Firestore, Rules.</p>`);
 V.mas = () => pon('lm', SEC.map(([h, n, s]) => `<div class="row"><div class="g"><a href="#${h}" style="color:inherit;font-weight:600;display:block;padding:4px 0">${n}</a><small>${s}</small></div></div>`).join(''));
 
@@ -273,8 +273,22 @@ $('facc').addEventListener('submit', async e => {
   b.disabled = false;
 });
 
-// ---------- logo
-$('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), k = Math.min(1, 320 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); $('c-logo').value = c.toDataURL('image/png'); $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; toast('Logo listo. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
+// ---------- logo y colores
+let temaDe = '', logoVisto = '';
+const ponTema = (a, b) => { const k = a + b; if (k === temaDe) return; temaDe = k; P.tema(a, b); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--marca').trim(); };
+try { const t = JSON.parse(localStorage.getItem('tema')); if (t) ponTema(t[0], t[1]); } catch {} // para no ver otro color al abrir
+function marcaTema() {
+  if (demo || !listos.has('ajustes') || (vista === 'ajustes' && $('fcfg')._t)) return; const D = dat(), L = imgOk(D.logo);
+  if (P.hexOk(D.color1)) { ponTema(D.color1, D.color2); try { localStorage.setItem('tema', JSON.stringify([D.color1, D.color2])); } catch {} return; }
+  if (!L) { ponTema(...P.BASE); return; } if (logoVisto === L) return; logoVisto = L;
+  // Logo guardado antes de que existieran los colores: se sacan una vez. Solo el dueño puede guardarlos.
+  P.delLogo(L).then(async c => { if (!c) return; ponTema(...c); if (dat().color1 === undefined) await put('ajustes', 'negocio', { color1: c[0], color2: c[1] }); }).catch(() => {});
+}
+async function usaColores() { const L = imgOk($('c-logo').value); if (!L) { toast('Primero sube tu logo.'); return false; } const c = await P.delLogo(L).catch(() => null); if (!c) { toast('No encontré colores en ese logo. Elígelos a mano.'); return false; } colorea(c); return true; }
+function colorea([a, b]) { $('c-color1').value = a; $('c-color2').value = b; $('fcfg')._t = 1; ponTema(a, b); }
+$('fcfg').addEventListener('input', e => { if (/^c-color/.test(e.target.id)) ponTema($('c-color1').value, $('c-color2').value); });
+Object.assign(A, { async collogo() { if (await usaColores()) toast('Colores de tu logo. Toca Guardar ajustes.'); }, colbase() { colorea(P.BASE); toast('Colores originales. Toca Guardar ajustes.'); } });
+$('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), k = Math.min(1, 320 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); $('c-logo').value = c.toDataURL('image/png'); $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; await usaColores(); toast('Logo y colores listos. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
 
 // ---------- acciones
 Object.assign(A, {
@@ -298,7 +312,7 @@ Object.assign(A, {
   async quitacceso(b) { const i = b.dataset.id; if (await haz(() => db.doc('accesos/' + i).delete())) { toast('Ya no tiene acceso.', async () => { await db.doc('accesos/' + i).set({ correo: i, creado: hoy() }); V.accesos(); }); V.accesos(); } },
   subefoto() { $('fo-a').click(); }, foto(b) { const f = fotos.find(x => x.id === b.dataset.id); if (!f) return; fotoId = f.id; $('ft-t').textContent = f.etiqueta; $('ft-i').src = imgOk(f.datos); botonFoto(f); $('dfoto').showModal(); },
   async borrafoto() { const f = fotos.find(x => x.id === fotoId), { id, ...d } = f || {}, pone = () => demo ? void demoFotos.set(id, d) : db.doc('fotos/' + id).set(d); if (f && await haz(async () => { if (demo) { demoFotos.delete(id); return; } await quitaFoto(f.ventaId, id); await db.doc('fotos/' + id).delete(); })) { $('dfoto').close(); pintaFotos(f.ventaId); toast('Foto borrada.', async () => { await pone(); pintaFotos(f.ventaId); }); } },
-  repfotos() { const v = getV(form.id), T = TX.English, c = cli(v.clienteId); papel = { titulo: `Photo report ${c?.nombre || ''}` }; $('pbar').innerHTML = '<button class="pri" data-a="imprime">Imprimir o guardar PDF</button><button data-a="cerrar">Cerrar</button>'; const E = { Daño: 'Damage', Antes: 'Before', Durante: 'In progress', Después: 'After' }; $('papel').innerHTML = `<div class="dos">${cabezaP(negocio(v.cia))}<div class="d" style="white-space:normal"><h2>${T.fotos}</h2>${esc(larga(hoy(), 'English'))}</div></div><p style="margin-bottom:18px">${[c?.nombre, v.direccion, v.titulo, v.aseguradora && T.aseg + ': ' + v.aseguradora, v.claim && T.claim + ': ' + v.claim, v.perdida && T.perd + ': ' + larga(v.perdida, 'English')].filter(Boolean).map(esc).join('<br>')}</p><div class="pf">${fotos.map((f, i) => `<figure><img src="${imgOk(f.datos)}" alt=""><figcaption>${i + 1}. ${esc(E[f.etiqueta] || '')}, uploaded ${esc(larga(iso(new Date(f.fecha)), 'English'))}</figcaption></figure>`).join('')}</div>`; $('dpap').showModal(); },
+  repfotos() { const v = getV(form.id), T = TX.English, c = cli(v.clienteId); papel = { titulo: `Photo report ${c?.nombre || ''}` }; $('pbar').innerHTML = '<button class="pri" data-a="imprime">Imprimir o guardar PDF</button><button data-a="cerrar">Cerrar</button>'; const E = { Daño: 'Damage', Antes: 'Before', Durante: 'In progress', Después: 'After' }; $('papel').innerHTML = `${P.agua(negocio(v.cia))}<div class="dos">${cabezaP(negocio(v.cia))}<div class="d" style="white-space:normal"><h2>${T.fotos}</h2>${esc(larga(hoy(), 'English'))}</div></div><p style="margin-bottom:18px">${[c?.nombre, v.direccion, v.titulo, v.aseguradora && T.aseg + ': ' + v.aseguradora, v.claim && T.claim + ': ' + v.claim, v.perdida && T.perd + ': ' + larga(v.perdida, 'English')].filter(Boolean).map(esc).join('<br>')}</p><div class="pf">${fotos.map((f, i) => `<figure><img src="${imgOk(f.datos)}" alt=""><figcaption>${i + 1}. ${esc(E[f.etiqueta] || '')}, uploaded ${esc(larga(iso(new Date(f.fecha)), 'English'))}</figcaption></figure>`).join('')}</div>`; $('dpap').showModal(); },
   modo(b) { modo = b.dataset.m; try { localStorage.setItem('agenda', modo); } catch {} pinta(); }, dia(b) { diaC = b.dataset.id; mesC = diaC.slice(0, 7); pinta(); }, enDia() { if (puede()) abreForm('pendientes', null, { fecha: diaC }); },
   mes(b) { const n = +b.dataset.n; if (!n) { diaC = hoy(); mesC = diaC.slice(0, 7); } else { const [a, m] = mesC.split('-').map(Number); mesC = iso(new Date(a, m - 1 + n, 1)).slice(0, 7); diaC = mesC === hoy().slice(0, 7) ? hoy() : mesC + '-01'; } pinta(); },
   async copia(b) { try { await navigator.clipboard.writeText(urlForm(b.dataset.id)); toast('Enlace copiado.'); } catch { toast('No se pudo copiar. Selecciona el enlace y cópialo.'); } },
@@ -316,6 +330,6 @@ A.demo = () => { dBase(); const e = demo; e.equipo.set('q1', { nombre: 'Daniela 
   e.estimados.set('e1', { tipo: 'Estimado', num: 1001, cia: 'retail', ventaId: 'v2', clienteId: 'c', fecha: hoy(), vence: mas(30), estado: 'Enviado', idioma: 'English', impuesto: 0, descuento: 0, creado: hoy(), items: [{ d: 'Exterior painting, two coats', c: 1, p: 6900 }, { d: 'Trim and touch-ups', c: 1, p: 900 }] });
   RECO_C.forEach(([etapa, titulo, tituloEs, texto, textoEs, dias], i) => e.reglas.set('h' + i, { etapa, accion: 'Mandar correo', titulo, tituloEs, texto, textoEs, dias, activa: 'Sí' })); e.cola.set('k1', { clienteId: 'c', ventaId: 'v2', etapa: 'r2', asunto: 'Your estimate for Exterior painting', texto: '', enviarEl: mas(2), estado: 'Pendiente' });
   e.leads.set('l1', { nombre: 'Rosa Díaz', telefono: '555 010 7001', servicio: 'Roofing', mensaje: 'Tengo una gotera después de la tormenta.', cia: 'seguro', creado: hoy() }); pinta(); };
-const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); };
+const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); marcaTema(); };
 addEventListener('resize', marcaNav);
 arranca();

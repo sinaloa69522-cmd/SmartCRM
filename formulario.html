@@ -10,10 +10,11 @@
 <label class="ck full"><input type="checkbox" required>I agree to be contacted about this request by phone, text or email. / Acepto que me contacten sobre esta solicitud por teléfono, mensaje o correo.</label>
 <p id="m" class="bad full" role="alert"></p><button class="pri full" id="b">Send / Enviar</button></form>
 <div id="ok" hidden><h2>Thank you! / ¡Gracias!</h2><p>We received your request. / Recibimos tu solicitud.</p></div></main>
+<script src="papel.js"></script>
 <script type="module">
 import { firebaseConfig as C } from './firebase-config.js';
 const $ = i => document.getElementById(i), q = new URLSearchParams(location.search);
-$('em').textContent = (q.get('n') || '').slice(0, 60);
+P.tema('#' + q.get('k1'), '#' + q.get('k2')); $('em').textContent = (q.get('n') || '').slice(0, 60);
 const base = q.has('emulador') && location.hostname === 'localhost' ? 'http://localhost:8085' : 'https://firestore.googleapis.com';
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('b'); if (b.disabled) return; if ($('web').value) { $('f').hidden = true; $('ok').hidden = false; return; }

@@ -7,15 +7,39 @@ const P = (() => {
   const imgOk = s => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
   const dinero = m => n => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: m || 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: Number.isInteger(+n || 0) ? 0 : 2, maximumFractionDigits: 2 }).format(+n || 0); } catch { return '$' + n; } };
   const cabeza = n => `<div>${imgOk(n?.logo) ? `<img src="${n.logo}" alt="" style="max-height:72px;max-width:200px;display:block;margin-bottom:8px">` : ''}<h3>${esc(n?.nombre)}</h3>${(n?.lineas || []).map(esc).join('<br>')}</div>`;
+  const agua = n => n?.agua !== 'No' && imgOk(n?.logo) ? `<div class="agua" aria-hidden="true"><img src="${n.logo}" alt=""></div>` : '';
   // d: { e: estimado, neg: {nombre, logo, lineas}, cli: [líneas], moneda, pagado, pago: {link, texto} }
   const html = d => {
     const e = d.e || {}, I = TX[e.idioma] ? e.idioma : 'English', T = TX[I], $$ = dinero(d.moneda), t = totEst(e), fac = e.tipo === 'Factura', pg = fac ? Math.min(t.tot, +d.pagado || 0) : 0, link = /^https:\/\//.test(d.pago?.link || '') ? d.pago.link : '';
-    return `<div class="dos">${cabeza(d.neg)}<div class="d" style="white-space:normal"><h2>${T[fac ? 'Factura' : 'Estimado']}</h2>${fac ? 'F-' : 'E-'}${esc(e.num)}<br>${T.fecha}: ${esc(larga(e.fecha, I))}${e.vence ? `<br>${fac ? T.pag : T.val}: ${esc(larga(e.vence, I))}` : ''}</div></div>
+    return `${agua(d.neg)}<div class="dos">${cabeza(d.neg)}<div class="d" style="white-space:normal"><h2>${T[fac ? 'Factura' : 'Estimado']}</h2>${fac ? 'F-' : 'E-'}${esc(e.num)}<br>${T.fecha}: ${esc(larga(e.fecha, I))}${e.vence ? `<br>${fac ? T.pag : T.val}: ${esc(larga(e.vence, I))}` : ''}</div></div>
 <div><h3>${T.para}</h3>${(d.cli || []).map(esc).join('<br>')}</div>
 <table><thead><tr><th>${T.d}</th><th class="d">${T.c}</th><th class="d">${T.p}</th><th class="d">${T.t}</th></tr></thead><tbody>${(e.items || []).map(i => `<tr><td>${esc(i.d)}</td><td class="d">${esc(i.c)}</td><td class="d">${$$(i.p)}</td><td class="d">${$$(r2(i.c * i.p))}</td></tr>`).join('')}</tbody></table>
 <div class="tt"><div><span>${T.sub}</span><span>${$$(t.sub)}</span></div>${t.desc ? `<div><span>${T.desc}</span><span>-${$$(t.desc)}</span></div>` : ''}${t.imp ? `<div><span>${T.imp} (${esc(e.impuesto)}%)</span><span>${$$(t.imp)}</span></div>` : ''}<div class="g"><span>${T.tot}</span><span>${$$(t.tot)}</span></div>${pg ? `<div><span>${T.pagado}</span><span>-${$$(pg)}</span></div><div class="g"><span>${T.saldo}</span><span>${$$(r2(t.tot - pg))}</span></div>` : ''}</div>
-${fac && (link || d.pago?.texto) && t.tot > pg ? `<h3 style="margin-top:20px">${T.como}</h3>${d.pago.texto ? `<p style="white-space:pre-wrap">${esc(d.pago.texto)}</p>` : ''}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener" style="color:#00463c;font-weight:600">${T.linea}</a></p>` : ''}` : ''}${e.notas ? `<h3 style="margin-top:20px">${T.notas}</h3><p style="white-space:pre-wrap">${esc(e.notas)}</p>` : ''}${imgOk(e.firma) ? `<div style="margin-top:26px;break-inside:avoid"><img src="${e.firma}" alt="" style="height:90px;max-width:100%;display:block"><div style="border-top:1px solid #111;padding-top:4px;max-width:340px">${T.firma} ${esc(e.firmadoPor)}, ${esc(larga(e.firmadoEl, I))}</div></div>` : ''}`;
+${fac && (link || d.pago?.texto) && t.tot > pg ? `<h3 style="margin-top:20px">${T.como}</h3>${d.pago.texto ? `<p style="white-space:pre-wrap">${esc(d.pago.texto)}</p>` : ''}${link ? `<p><a href="${esc(link)}" target="_blank" rel="noopener" style="color:var(--marca);font-weight:600">${T.linea}</a></p>` : ''}` : ''}${e.notas ? `<h3 style="margin-top:20px">${T.notas}</h3><p style="white-space:pre-wrap">${esc(e.notas)}</p>` : ''}${imgOk(e.firma) ? `<div style="margin-top:26px;break-inside:avoid"><img class="fi" src="${e.firma}" alt="" style="height:90px;max-width:100%;display:block"><div style="border-top:1px solid #111;padding-top:4px;max-width:340px">${T.firma} ${esc(e.firmadoPor)}, ${esc(larga(e.firmadoEl, I))}</div></div>` : ''}`;
   };
+  // Colores de la marca. Se oscurecen o aclaran lo necesario para que el texto siempre se lea.
+  const BASE = ['#00463c', '#e6f5c8'], hexOk = s => /^#[0-9a-f]{6}$/i.test(s || '');
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), aHex = c => '#' + c.map(x => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('');
+  const luz = c => { const [r, g, b] = c.map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+  const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; return [d ? 60 * (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; };
+  const deHsl = (h, s, l) => [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return 255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))); });
+  const VARS = ['marca', 'tinta', 'barra', 'head', 'lime', 'bg', 'ink', 'mut', 'line', 'soft'];
+  function tema(a, b) {
+    const R = document.documentElement.style; if (!hexOk(a) || (a.toLowerCase() === BASE[0] && (b || '').toLowerCase() === BASE[1])) { VARS.forEach(v => R.removeProperty('--' + v)); return; }
+    const [h, s, l0] = hsl(rgb(a)), [h2, s2] = hsl(rgb(hexOk(b) ? b : a)), H = (x, y, z) => aHex(deHsl(x, y, z)), g = Math.min(s, .25);
+    let l = l0; while (l > .04 && 1.05 / (luz(deHsl(h, s, l)) + .05) < 7) l -= .01; // texto blanco encima: contraste de 7 a 1
+    const V = { marca: H(h, s, l), tinta: H(h, Math.min(s, .7), .11), barra: `light-dark(${H(h, s, l)},${H(h, Math.min(s, .6), .7)})`, head: `light-dark(${H(h, s, l)},${H(h, g, .06)})`, lime: H(h2, Math.min(s2, .75), .9), bg: `light-dark(#fff,${H(h, g, .085)})`, ink: `light-dark(${H(h, g, .1)},${H(h, g, .95)})`, mut: `light-dark(${H(h, g / 2, .36)},${H(h, g / 2, .7)})`, line: `light-dark(${H(h, g / 1.5, .85)},${H(h, g, .22)})`, soft: `light-dark(${H(h, g, .955)},${H(h, g, .14)})` };
+    for (const v of VARS) R.setProperty('--' + v, V[v]);
+  }
+  // Los dos colores que más pesan en el logo, sin contar el fondo blanco.
+  async function delLogo(src) {
+    const im = new Image(); im.src = src; await im.decode(); const k = Math.min(1, 120 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height); const D = x.getImageData(0, 0, c.width, c.height).data, G = new Map(); let n = 0;
+    for (let i = 0; i < D.length; i += 4) { const p = [D[i], D[i + 1], D[i + 2]]; if (D[i + 3] < 160 || Math.min(...p) > 228) continue; n++; const q = p.map(v => v >> 5).join(), o = G.get(q) || [0, 0, 0, 0]; o[0]++; p.forEach((v, j) => { o[j + 1] += v; }); G.set(q, o); }
+    if (!n) return null;
+    const L = [...G.values()].map(o => { const p = [o[1] / o[0], o[2] / o[0], o[3] / o[0]], cr = (Math.max(...p) - Math.min(...p)) / 255; return { p, n: o[0], cr, h: hsl(p)[0], w: o[0] * (.12 + cr) }; }).sort((a, b) => b.w - a.w);
+    const u = L[0], z = L.find(y => y.cr > .25 && y.n > n * .02 && (u.cr < .15 || Math.min(Math.abs(y.h - u.h), 360 - Math.abs(y.h - u.h)) > 35)) || u; return [aHex(u.p), aHex(z.p)];
+  }
   const lienzo = L => {
     const x = L.getContext('2d'); let d = false; const p = e => { const r = L.getBoundingClientRect(); return [(e.clientX - r.left) * L.width / r.width, (e.clientY - r.top) * L.height / r.height]; };
     L.limpia = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, L.width, L.height); x.strokeStyle = '#111'; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round'; L.usado = false; };
@@ -24,5 +48,5 @@ ${fac && (link || d.pago?.texto) && t.tot > pg ? `<h3 style="margin-top:20px">${
     for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, () => { d = false; });
     L.limpia();
   };
-  return { TX, dinero, totEst, larga, imgOk, cabeza, html, lienzo };
+  return { TX, dinero, totEst, larga, imgOk, cabeza, agua, html, lienzo, tema, delLogo, hexOk, BASE };
 })();
