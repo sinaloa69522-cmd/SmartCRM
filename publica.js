@@ -68,6 +68,7 @@ async function pintaPub() {
 }
 function pintaDonde() {
   const C = canales(), sel = pbl.canales ||= new Set(C.map(c => c.id));
+  $('pb-w').innerHTML = REDES.filter(([k]) => okRed(dat().redes?.[k])).map(([k, n]) => `<a class="btn" target="_blank" rel="noopener" href="${esc(dat().redes[k])}">Abrir ${n}</a>`).join('');
   $('pb-r').innerHTML = !redesOn() ? '<h3>Que Valeria la publique</h3><p class="mut">Conecta tus redes una sola vez y desde aquí podrás publicar o programar con un botón. <a href="#publicar" data-cierra style="color:inherit">Ver cómo se conecta</a></p>'
     : `<h3>Que Valeria la publique</h3>${C.map(c => `<label class="opc"><input type="checkbox" data-canal2="${esc(c.id)}" ${sel.has(c.id) ? 'checked' : ''}><span><b>${SERV[c.s]}</b> <span translate="no">${esc(c.n)}</span></span></label>`).join('')}<div class="gr2" style="margin:8px 0 12px"><label class="l">Cuándo<select id="pb-q"><option value="">Lo antes posible</option><option value="f">En una fecha</option></select></label><label class="l" id="pb-dl" hidden>Fecha y hora<input type="datetime-local" id="pb-d"></label></div><div class="acts"><button class="pri" data-a="pubenvia" id="pb-e">Aprobar y publicar</button></div>`;
 }
