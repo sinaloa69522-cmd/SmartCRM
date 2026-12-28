@@ -2,6 +2,7 @@
 const { TX, totEst, larga, imgOk, cabeza: cabezaP } = P;
 const uno = (id, n) => S()[id].get(n), equipoN = id => S().equipo.get(id)?.nombre || '';
 const SEC = [
+  ['oficina', 'Oficina', 'Tus agentes y lo que encontró cada uno'],
   ['estimados', 'Estimados y facturas', 'Hazlos, fírmalos y guárdalos en PDF'], ['cobros', 'Cobros', 'Quién te debe y pagos recibidos'],
   ['reportes', 'Reportes', 'Ventas, ganancia, cierres y comisiones'], ['subs', 'Subcontratistas', 'Seguro, W-9, licencia y trabajos'],
   ['equipo', 'Equipo de ventas', 'Vendedores y comisiones'], ['mensajes', 'Mensajes', 'Plantillas y mensajes a un grupo'],
@@ -157,7 +158,7 @@ async function acepta(id, extra = {}) {
   });
 }
 const negocio = c => { const D = dat(); return { nombre: marca(c), logo: imgOk(D.logo), ...(D.agua === 'No' && { agua: 'No' }), ...(P.hexOk(D.color1) && { col: [D.color1, D.color2] }), lineas: [D.direccion, D.telefono, D.correo, D.licencia && 'License: ' + D.licencia].filter(Boolean) }; };
-const datosPapel = e => { const c = cli(e.clienteId), v = e.ventaId && getV(e.ventaId), { token, creado, vistoEl, papelH, ventaId, clienteId, ...x } = e; return { e: x, neg: negocio(e.cia), cli: [c?.nombre, v?.direccion || c?.direccion, c?.telefono, c?.correo, v && esSeg(v) && v.claim && 'Claim: ' + v.claim].filter(Boolean), moneda: cfg().moneda, pagado: v ? pagado(v) : 0, pago: { link: dat().pagoLink || '', texto: dat().pagoTexto || '' } }; };
+const datosPapel = e => { const c = cli(e.clienteId), v = e.ventaId && getV(e.ventaId), { token, creado, vistoEl, papelH, agP, ventaId, clienteId, ...x } = e; return { e: x, neg: negocio(e.cia), cli: [c?.nombre, v?.direccion || c?.direccion, c?.telefono, c?.correo, v && esSeg(v) && v.claim && 'Claim: ' + v.claim].filter(Boolean), moneda: cfg().moneda, pagado: v ? pagado(v) : 0, pago: { link: dat().pagoLink || '', texto: dat().pagoTexto || '' } }; };
 const urlEst = k => new URL('estimado.html', location.href).href.split('?')[0] + '?k=' + k + (new URLSearchParams(location.search).has('emulador') ? '&emulador' : '');
 // El cliente ve una copia aparte, que solo se abre con un enlace imposible de adivinar.
 async function publica(id) { const e = uno('estimados', id); if (e?.token) await put('publicos', e.token, { datos: JSON.stringify(datosPapel(e)), creado: hoy() }, true); }
@@ -243,7 +244,7 @@ $('per').addEventListener('change', V.reportes);
 const txt = (x, n = 300) => (typeof x === 'string' ? x : '').slice(0, n), hoyBase = V.hoy;
 V.hoy = () => {
   const L = all('leads').filter(l => !cia || !CIAS.includes(l.cia) || l.cia === cia).sort((a, b) => txt(b.creado).localeCompare(txt(a.creado)));
-  hoyBase(); pon('hoyx', L.length ? `<div class="pan av2"><h2>${pl(L.length, 'lead nuevo', 'leads nuevos')} de tu formulario</h2>${L.slice(0, 20).map(l => `<div class="row v"><div class="g"><b>${esc(txt(l.nombre))}</b><br><small>${esc([txt(l.servicio), txt(l.telefono), txt(l.correo), txt(l.direccion)].filter(Boolean).join(', '))}${txt(l.mensaje) ? '<br>' + esc(txt(l.mensaje, 1500)) : ''}</small></div><button class="pri" data-a="lead" data-id="${esc(l.id)}">Aceptar</button><button data-a="noLead" data-id="${esc(l.id)}">Descartar</button></div>`).join('')}</div>` : '');
+  hoyBase(); ofi = listos.size === COLS.length || demo ? revisaOficina() : []; const AG = AGENTES.filter(([a]) => cuenta(a)); pon('hoyo', AG.length ? `<div class="pan ofh"><h2>Tu oficina</h2><div class="acts">${AG.map(([a, , , ic]) => `<button data-a="veagente" data-id="${a}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg>${esc(nomAg(a))}<span class="cu on">${cuenta(a)}</span></button>`).join('')}</div></div>` : ''); pon('hoyx', L.length ? `<div class="pan av2"><h2>${pl(L.length, 'lead nuevo', 'leads nuevos')} de tu formulario</h2>${L.slice(0, 20).map(l => `<div class="row v"><div class="g"><b>${esc(txt(l.nombre))}</b><br><small>${esc([txt(l.servicio), txt(l.telefono), txt(l.correo), txt(l.direccion)].filter(Boolean).join(', '))}${txt(l.mensaje) ? '<br>' + esc(txt(l.mensaje, 1500)) : ''}</small></div><button class="pri" data-a="lead" data-id="${esc(l.id)}">Aceptar</button><button data-a="noLead" data-id="${esc(l.id)}">Descartar</button></div>`).join('')}</div>` : '');
 };
 const urlForm = c => new URL('formulario.html', location.href).href + `?c=${c}&n=${encodeURIComponent(marca(c))}` + (P.hexOk(dat().color1) ? `&k1=${dat().color1.slice(1)}&k2=${txt(dat().color2).slice(1)}` : '');
 V.formulario = () => pon('lf', `<p>Pon este enlace en tu página, en Facebook, en Google o en un mensaje. Lo que la gente llene aparece en <b>Hoy</b> como lead nuevo.</p>${CIAS.map(c => `<div><h3>${esc(cfg()[c])}</h3><p style="overflow-wrap:anywhere;margin:6px 0 10px">${esc(urlForm(c))}</p><div class="acts"><button data-a="copia" data-id="${c}">Copiar enlace</button><a class="btn" target="_blank" rel="noopener" href="${esc(urlForm(c))}">Ver formulario</a></div></div>`).join('')}<p class="mut">Para que funcione, Firebase debe permitir leads nuevos. Se activa una sola vez, en Firestore, Rules.</p>`);
@@ -344,6 +345,6 @@ A.demo = () => { dBase(); const e = demo; e.equipo.set('q1', { nombre: 'Daniela 
   e.estimados.set('e1', { tipo: 'Estimado', num: 1001, cia: 'retail', ventaId: 'v2', clienteId: 'c', fecha: hoy(), vence: mas(30), estado: 'Enviado', idioma: 'English', impuesto: 0, descuento: 0, creado: hoy(), items: [{ d: 'Exterior painting, two coats', c: 1, p: 6900 }, { d: 'Trim and touch-ups', c: 1, p: 900 }] });
   RECO_C.forEach(([etapa, titulo, tituloEs, texto, textoEs, dias], i) => e.reglas.set('h' + i, { etapa, accion: 'Mandar correo', titulo, tituloEs, texto, textoEs, dias, activa: 'Sí' })); e.cola.set('k1', { clienteId: 'c', ventaId: 'v2', etapa: 'r2', asunto: 'Your estimate for Exterior painting', texto: '', enviarEl: mas(2), estado: 'Pendiente' });
   e.leads.set('l1', { nombre: 'Rosa Díaz', telefono: '555 010 7001', servicio: 'Roofing', mensaje: 'Tengo una gotera después de la tormenta.', cia: 'seguro', creado: hoy() }); pinta(); };
-const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); marcaTema(); };
+const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); turno(); marcaTema(); };
 addEventListener('resize', marcaNav);
 arranca();
