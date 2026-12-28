@@ -7,7 +7,7 @@ const SEC = [
   ['reportes', 'Reportes', 'Ventas, ganancia, cierres y comisiones'], ['subs', 'Subcontratistas', 'Seguro, W-9, licencia y trabajos'],
   ['equipo', 'Equipo de ventas', 'Vendedores y comisiones'], ['mensajes', 'Mensajes', 'Plantillas y mensajes a un grupo'],
   ['automatico', 'Seguimientos automáticos', 'Pendientes que se crean solos'], ['formulario', 'Formulario para tu web', 'Recibe leads directo en el CRM'],
-  ['robot', 'Envíos automáticos', 'Correos que salen solos, avisos y respaldo'], ['accesos', 'Accesos', 'Usuario y contraseña para tus empleados'],
+  ['robot', 'Envíos automáticos', 'Correos que salen solos, avisos y respaldo'], ['ia', 'Inteligencia artificial', 'Escribe respuestas y resume trabajos'], ['accesos', 'Accesos', 'Usuario y contraseña para tus empleados'],
   ['ajustes', 'Ajustes', 'Tu negocio, etapas y copias de tus datos'],
 ];
 function marcaNav() {
@@ -90,7 +90,7 @@ function pintaMsj() {
   const T = all('plantillas').sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')); msj.T = T.length ? T.map(t => [t.nombre, t.texto]) : PL;
   $('dm-s').innerHTML = '<option value="">Escribir desde cero</option>' + msj.T.map(([n], i) => `<option value="${i}">${esc(n)}</option>`).join('');
   $('dm-x').value = G ? rellena(msj.texto, c, null) : msj.texto || '';
-  botMsj(); if (!$('dmsg').open) $('dmsg').showModal(); return v;
+  abreIA(); botMsj(); if (!$('dmsg').open) $('dmsg').showModal(); return v;
 }
 function botMsj() {
   const c = cli(msj.c), t = tel(c?.telefono), x = encodeURIComponent($('dm-x').value), b = (h, n) => `<a class="btn" data-canal="${n}" target="_blank" rel="noopener" href="${esc(h)}">${n}</a>`;
@@ -178,7 +178,7 @@ async function recibe() {
       if (v && r.tipo === 'v' && r.rev === 'm') { // mensaje del portal
         const m = txt(r.firma, 1000), i = 'm-' + huella(r.token + r.fecha), n = cn(v.clienteId);
         await put('notas', i, { clienteId: v.clienteId || '', texto: 'Mensaje desde el portal: ' + m, fecha: new Date().toISOString() }, true);
-        await put('pendientes', i, { titulo: `Contestar a ${n}: ${m.length > 140 ? m.slice(0, 140) + '…' : m}`, tipo: 'Llamada', cia: v.cia || 'retail', clienteId: v.clienteId || '', fecha: hoy(), hora: '', asignado: v.vendedorId || '', hecho: false, creado: hoy() }, true); toast(`${n} te escribió desde su portal.`);
+        await put('pendientes', i, { titulo: `Contestar a ${n}: ${m.length > 140 ? m.slice(0, 140) + '…' : m}`, tipo: 'Llamada', cia: v.cia || 'retail', clienteId: v.clienteId || '', fecha: hoy(), hora: '', asignado: v.vendedorId || '', hecho: false, creado: hoy() }, true); if (iaOn() && dat().iaPortal !== 'No') await pideIA('b-' + i, 'mensaje', datosIA(v.clienteId, v.id), { auto: true }); toast(`${n} te escribió desde su portal.`);
       }
       if (e && r.tipo === 'v') await put('estimados', e.id, { vistoEl: txt(r.fecha, 40) });
       if (e && r.tipo === 'f' && !e.firma) {
@@ -207,9 +207,9 @@ const ETF = ['Daño', 'Antes', 'Durante', 'Después'];
 async function pintaFotos(v) { const e = $('gal'); if (!e) return; let l; try { l = await fotosDe(v); } catch { return; } if (form?.id !== v || !$('gal')) return; fotos = l.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')); $('gal').innerHTML = fotos.map(f => `<button type="button" data-a="foto" data-id="${esc(f.id)}"><img src="${imgOk(f.datos)}" alt="Foto: ${esc(f.etiqueta)}"><small>${esc(f.etiqueta)}, ${esc(fecha(f.fecha))}${fotoCompartida(f) ? '<br><b>Compartida</b>' : ''}</small></button>`).join(''); $('brep').hidden = !fotos.length; }
 function trasForm(k, id) {
   if (k !== 'ventas' || !id) return; const E = all('estimados').filter(e => e.ventaId === id);
-  $('fo-x').insertAdjacentHTML('beforeend', `<div class="acts" style="margin:18px 0"><button data-a="estimado" data-v="${esc(id)}">Hacer estimado</button><button data-a="mensaje" data-c="${esc(getV(id).clienteId)}" data-v="${esc(id)}">Enviar mensaje</button></div>${E.length ? `<h3>Estimados y facturas</h3>${E.map(filaE).join('')}<br>` : ''}<div id="por" style="margin:6px 0 24px"></div><h3>Fotos</h3><div class="fotos" id="gal"></div><div class="acts"><select id="fo-e" aria-label="Tipo de foto" style="width:auto">${ETF.map(x => `<option>${x}</option>`).join('')}</select><button data-a="subefoto">Agregar fotos</button><button data-a="repfotos" id="brep" hidden>Reporte de fotos en PDF</button></div><input type="file" id="fo-a" accept="image/*" multiple hidden>`);
+  $('fo-x').insertAdjacentHTML('beforeend', `<div class="acts" style="margin:18px 0"><button data-a="estimado" data-v="${esc(id)}">Hacer estimado</button><button data-a="mensaje" data-c="${esc(getV(id).clienteId)}" data-v="${esc(id)}">Enviar mensaje</button>${iaOn() ? `<button data-a="resumeIA" data-id="${esc(id)}">Resumir con IA</button>` : ''}</div><div id="ia-r"></div>${E.length ? `<h3>Estimados y facturas</h3>${E.map(filaE).join('')}<br>` : ''}<div id="por" style="margin:6px 0 24px"></div><h3>Fotos</h3><div class="fotos" id="gal"></div><div class="acts"><select id="fo-e" aria-label="Tipo de foto" style="width:auto">${ETF.map(x => `<option>${x}</option>`).join('')}</select><button data-a="subefoto">Agregar fotos</button><button data-a="repfotos" id="brep" hidden>Reporte de fotos en PDF</button></div><input type="file" id="fo-a" accept="image/*" multiple hidden>`);
   $('fo-a').addEventListener('change', async e => { const L = [...e.target.files], et = $('fo-e').value; e.target.value = ''; let n = 0, mal = 0; if (!puede()) return; for (const f of L) { toast(`Guardando foto ${n + mal + 1} de ${L.length}.`); let s; try { s = await achica(f); } catch { mal++; continue; } const d = { ventaId: id, etiqueta: et, datos: s, fecha: new Date().toISOString() }, i = nid(); if (demo) demoFotos.set(i, d); else if (!await haz(() => db.doc('fotos/' + i).set(d))) return pintaFotos(id); n++; } toast((n ? pl(n, 'foto guardada.', 'fotos guardadas.') : '') + (mal ? ' ' + pl(mal, 'archivo no se pudo leer. Usa JPG o PNG.', 'archivos no se pudieron leer. Usa JPG o PNG.') : '')); pintaFotos(id); });
-  pintaPortal(id); pintaFotos(id);
+  pintaPortal(id); pintaFotos(id); pintaResumen();
 }
 
 // ---------- calendario
@@ -334,7 +334,7 @@ Object.assign(A, {
   async lead(b) {
     const l = uno('leads', b.dataset.id); if (!l || b.disabled) return; b.disabled = true; const t = txt(l.telefono).replace(/\D/g, '').slice(-10), m = norm(txt(l.correo)), ya = all('clientes').find(c => (t.length === 10 && String(c.telefono || '').replace(/\D/g, '').slice(-10) === t) || (m && norm(c.correo) === m)), c = ya?.id || nid(), k = CIAS.includes(l.cia) ? l.cia : 'retail', v = nid();
     const tr = { cia: k, etapa: ETA[k][0][0], clienteId: c, titulo: txt(l.servicio) || 'Lead de la web', direccion: txt(l.direccion), notas: txt(l.mensaje, 1500), monto: 0, oficios: [], pagos: [], ganadaEl: '', creado: hoy() };
-    if (await haz(async () => { if (!ya) await put('clientes', c, { nombre: txt(l.nombre) || 'Sin nombre', telefono: txt(l.telefono), correo: txt(l.correo), direccion: txt(l.direccion), estado: 'Prospecto', origen: 'Página web', creado: hoy() }, true); await put('ventas', v, tr, true); await del('leads', b.dataset.id); await seguimientos(tr, v); })) toast(ya ? 'Trabajo agregado a un cliente que ya tenías.' : 'Cliente y trabajo agregados.'); b.disabled = false;
+    if (await haz(async () => { if (!ya) await put('clientes', c, { nombre: txt(l.nombre) || 'Sin nombre', telefono: txt(l.telefono), correo: txt(l.correo), direccion: txt(l.direccion), estado: 'Prospecto', origen: 'Página web', creado: hoy() }, true); await put('ventas', v, tr, true); await del('leads', b.dataset.id); await seguimientos(tr, v); })) { toast(ya ? 'Trabajo agregado a un cliente que ya tenías.' : 'Cliente y trabajo agregados.'); const d = borradorLead(b.dataset.id); if (d && cli(c)) { msj = { c, v, texto: d }; pintaMsj(); } } b.disabled = false;
   },
   async noLead(b) { const i = b.dataset.id, l = uno('leads', i); if (l && await haz(() => del('leads', i))) toast('Lead descartado.', () => put('leads', i, l, true)); },
 });
@@ -345,6 +345,6 @@ A.demo = () => { dBase(); const e = demo; e.equipo.set('q1', { nombre: 'Daniela 
   e.estimados.set('e1', { tipo: 'Estimado', num: 1001, cia: 'retail', ventaId: 'v2', clienteId: 'c', fecha: hoy(), vence: mas(30), estado: 'Enviado', idioma: 'English', impuesto: 0, descuento: 0, creado: hoy(), items: [{ d: 'Exterior painting, two coats', c: 1, p: 6900 }, { d: 'Trim and touch-ups', c: 1, p: 900 }] });
   RECO_C.forEach(([etapa, titulo, tituloEs, texto, textoEs, dias], i) => e.reglas.set('h' + i, { etapa, accion: 'Mandar correo', titulo, tituloEs, texto, textoEs, dias, activa: 'Sí' })); e.cola.set('k1', { clienteId: 'c', ventaId: 'v2', etapa: 'r2', asunto: 'Your estimate for Exterior painting', texto: '', enviarEl: mas(2), estado: 'Pendiente' });
   e.leads.set('l1', { nombre: 'Rosa Díaz', telefono: '555 010 7001', servicio: 'Roofing', mensaje: 'Tengo una gotera después de la tormenta.', cia: 'seguro', creado: hoy() }); pinta(); };
-const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); turno(); marcaTema(); };
+const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); turno(); marcaTema(); if ($('dmsg').open) pintaIA(); pintaResumen(); };
 addEventListener('resize', marcaNav);
 arranca();

@@ -15,6 +15,7 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 - `formulario.html`: el formulario público que manda leads al CRM.
 - `estimado.html`: la página donde el cliente ve y firma su estimado desde un enlace privado.
 - `portal.js` y `portal.html`: el portal donde el cliente ve el avance, documentos, fotos y saldo de su trabajo.
+- `ia.js`: la inteligencia artificial opcional. La app deja la petición en `ia/`, `automatico.gs` llama a Claude con la clave del dueño y guarda ahí el borrador.
 - `oficina.js`: los agentes de la oficina. Cada uno revisa un área con reglas fijas y prepara el mensaje o el pendiente.
 - `automatico.gs` y `appsscript.json`: el programa que manda los correos desde tu cuenta de Google. Se pega en script.google.com.
 - `nube.js`: la conexión con Firebase (entrada con contraseña y base de datos).
