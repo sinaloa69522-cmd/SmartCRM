@@ -61,7 +61,8 @@ async function traeFotos() {
 async function pintaPub() {
   if (!pbl) return; const m = pbl, n = ++pubN, L = elegidas(), hay = e => L.some(f => f.etiqueta === e), pares = hay('Antes') && hay('Después');
   $('pb-f').innerHTML = m.fotos.map((f, i) => `<button type="button" data-a="pubfoto" data-i="${i}" aria-pressed="${!!f.on}"><img src="${imgOk(f.datos)}" alt="Foto: ${esc(f.etiqueta || 'Foto')}"><small>${esc(f.etiqueta || 'Foto')}</small></button>`).join('');
-  $('pb-ul').hidden = !pares; $('pb-ll').hidden = !imgOk(dat().logo) || !L.length; $('pb-ve').hidden = $('pb-b').hidden = !L.length;
+  const V1 = m.video; if (m.url) URL.revokeObjectURL(m.url); m.url = V1 ? URL.createObjectURL(V1.blob) : ''; V1 ? $('pb-vp').src = m.url : $('pb-vp').removeAttribute('src'); $('pb-vv').hidden = !V1;
+  $('pb-ul').hidden = !pares || !!V1; $('pb-ll').hidden = !imgOk(dat().logo) || !L.length || !!V1; $('pb-ve').hidden = !L.length || !!V1; $('pb-b').hidden = !L.length && !V1;
   m.listo = L.length ? artes(L, pares && $('pb-u').checked, $('pb-l').checked, esES()) : Promise.resolve([]);
   let R; try { R = await m.listo; } catch { toast('Una de las fotos no se pudo leer. Quítala e intenta otra vez.'); return; } if (n !== pubN) return;
   m.artes = R; $('pb-p').innerHTML = R.map(s => `<img src="${s}" alt="Foto lista para publicar">`).join('');
@@ -79,8 +80,10 @@ $('dpub').addEventListener('change', async e => {
   else if (t.dataset.canal2) t.checked ? pbl.canales.add(t.dataset.canal2) : pbl.canales.delete(t.dataset.canal2);
   else if (t.id === 'pb-a') { const F = [...t.files], m = pbl; t.value = ''; for (const f of F) { try { m.fotos.push({ propia: true, etiqueta: '', on: true, datos: await achica(f) }); } catch { toast('Una de las fotos no se pudo leer. Usa JPG o PNG.'); } } if (pbl === m) pintaPub(); }
 });
+$('dpub').addEventListener('close', () => { if (pbl?.url) URL.revokeObjectURL(pbl.url); $('pb-vp').removeAttribute('src'); });
 $('dpub').addEventListener('click', e => { if (e.target.closest('[data-cierra]')) $('dpub').close(); });
 const archivos = R => R.map((s, i) => { const b = atob(s.split(',')[1]), u = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); return new File([u], `post-${i + 1}.jpg`, { type: 'image/jpeg' }); });
+const paraMandar = async () => pbl.video ? [new File([pbl.video.blob], 'video.mp4', { type: 'video/mp4' })] : archivos(await pbl.listo);
 const marcado = id => id ? { ref: ['ventas', id], tp: 'publica', d: 3650 } : { ref: ['ajustes', 'negocio'], tp: 'anuncio', d: 7 };
 
 Object.assign(A, {
@@ -92,20 +95,21 @@ Object.assign(A, {
   pubfoto(b) { const f = pbl.fotos[b.dataset.i]; if (!f.on && elegidas().length >= MAXF) { toast('Puedes escoger hasta 10 fotos.'); return; } f.on = !f.on; pintaPub(); },
   async pubcopia() { try { await navigator.clipboard.writeText($('pb-x').value); toast('Texto copiado. Pégalo en tu publicación.'); } catch { $('pb-x').select(); toast('No se pudo copiar. Selecciona el texto y cópialo.'); } },
   // Facebook e Instagram suelen ignorar el texto cuando llegan fotos: por eso también se copia
-  async pubmanda() { const t = $('pb-x').value; navigator.clipboard?.writeText(t).then(() => toast('El texto también quedó copiado, por si tu red no lo pone sola.')).catch(() => {}); try { const f = archivos(await pbl.listo); await navigator.share(f.length && navigator.canShare?.({ files: f }) ? { files: f, text: t } : { text: t }); } catch {} }, // cerrar el menú de compartir no es un error
-  async pubbaja() { for (const f of archivos(await pbl.listo)) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); await new Promise(r => setTimeout(r, 250)); } },
+  async pubmanda() { const t = $('pb-x').value; navigator.clipboard?.writeText(t).then(() => toast('El texto también quedó copiado, por si tu red no lo pone sola.')).catch(() => {}); try { const f = await paraMandar(); await navigator.share(f.length && navigator.canShare?.({ files: f }) ? { files: f, text: t } : { text: t }); } catch {} }, // cerrar el menú de compartir no es un error
+  async pubbaja() { for (const f of await paraMandar()) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); await new Promise(r => setTimeout(r, 250)); } },
   async publista(b) { const x = marcado($('pb-v').value); b.disabled = true; if (await haz(() => pospone(x, x.d))) { $('dpub').close(); toast('Listo. Ya quedó anotado.', () => pospone(x, 0)); } b.disabled = false; },
   async pubenvia(b) {
-    if (!puede()) return; const m = pbl, C = canales().filter(c => m.canales.has(c.id)), t = $('pb-x').value.trim(), v = $('pb-v').value, sg = C.some(c => c.s === 'googlebusiness');
-    let R; b.disabled = true; try { R = await m.listo; } catch { b.disabled = false; return; }
+    if (!puede()) return; const m = pbl, C = canales().filter(c => m.canales.has(c.id)), t = $('pb-x').value.trim(), v = $('pb-v').value, sg = C.some(c => c.s === 'googlebusiness'), V1 = m.video;
+    let R; b.disabled = true; try { R = V1 ? [V1.portada] : await m.listo; } catch { b.disabled = false; return; }
     const f = $('pb-q').value ? new Date($('pb-d').value) : null;
-    const mal = !C.length ? 'Escoge por lo menos una red.' : !t ? 'Escribe el texto de la publicación.' : !R.length && C.some(c => c.s === 'instagram' || c.s === 'tiktok') ? 'Instagram y TikTok necesitan por lo menos una foto.' : C.some(c => c.s === 'instagram') && t.length + (t.match(/\n/g) || []).length > 2200 ? 'El texto es muy largo para Instagram. El máximo es de 2,200 letras.' : sg && sinTel(t).length > 1500 ? 'El texto es muy largo para Google. El máximo es de 1,500 letras.' : t.length > 3000 ? 'El texto es muy largo. El máximo es de 3,000 letras.' : f && !(f > new Date()) ? 'Escoge una fecha que todavía no haya pasado.' : '';
+    const mal = !C.length ? 'Escoge por lo menos una red.' : !t ? 'Escribe el texto de la publicación.' : !R.length && C.some(c => c.s === 'instagram' || c.s === 'tiktok') ? 'Instagram y TikTok necesitan por lo menos una foto.' : C.some(c => c.s === 'instagram') && t.length + (t.match(/\n/g) || []).length > 2200 ? 'El texto es muy largo para Instagram. El máximo es de 2,200 letras.' : sg && sinTel(t).length > 1500 ? 'El texto es muy largo para Google. El máximo es de 1,500 letras.' : V1 && C.some(c => c.s === 'tiktok') && t.length > 2200 ? 'El texto es muy largo para TikTok. El máximo es de 2,200 letras.' : t.length > 3000 ? 'El texto es muy largo. El máximo es de 3,000 letras.' : f && !(f > new Date()) ? 'Escoge una fecha que todavía no haya pasado.' : '';
     if (mal) { toast(mal); b.disabled = false; return; }
-    const id = nid(), F = R.map((_, i) => `${id}-${i}`), x = marcado(v);
+    const id = nid(), F = R.map((_, i) => `${id}-${i}`), x = marcado(v), trozos = V1 ? Math.ceil(V1.blob.size / TROZO) : 0, dice = b.textContent;
     if (await haz(async () => {
       for (const [i, s] of R.entries()) await db.doc('publifotos/' + F[i]).set({ datos: s });
-      await put('publicaciones', id, { ventaId: v, cia: $('pb-cia').value, texto: t, textoG: sg ? sinTel(t) : '', canales: JSON.stringify(C.map(({ id, s, n, o }) => ({ id, s, n, o }))), fotos: JSON.stringify(F), ahora: !f, fecha: (f || new Date()).toISOString(), estado: 'Pide', creado: new Date().toISOString() }, true);
-    })) { $('dpub').close(); if (v) pospone(x, x.d).catch(() => {}); toast(f ? 'Aprobada. Valeria la publica en la fecha que escogiste.' : 'Aprobada. Sale en unos 5 minutos.'); }
+      if (V1) for (let i = 0; i < trozos; i++) { b.textContent = `Subiendo el video: ${Math.round(i / trozos * 100)}%`; await db.doc(`publifotos/${id}-v${i}`).set({ datos: await b64(V1.blob.slice(i * TROZO, (i + 1) * TROZO)) }); }
+      await put('publicaciones', id, { ventaId: v, cia: $('pb-cia').value, texto: t, textoG: sg ? sinTel(t) : '', canales: JSON.stringify(C.map(({ id, s, n, o }) => ({ id, s, n, o }))), fotos: JSON.stringify(F), video: V1 ? JSON.stringify({ n: trozos, bytes: V1.blob.size }) : '', ahora: !f, fecha: (f || new Date()).toISOString(), estado: 'Pide', creado: new Date().toISOString() }, true);
+    })) { $('dpub').close(); if (v) pospone(x, x.d).catch(() => {}); toast(f ? 'Aprobada. Valeria la publica en la fecha que escogiste.' : V1 ? 'Aprobada. El video sale en unos 10 minutos.' : 'Aprobada. Sale en unos 5 minutos.'); } else b.textContent = dice;
     b.disabled = false;
   },
   async pubquita(b) {
@@ -113,13 +117,16 @@ Object.assign(A, {
   },
 });
 
+// El video viaja en partes, porque Firestore guarda hasta 1 MB por documento. automatico.gs lo une y borra las partes.
+const TROZO = 675000, b64 = p => new Promise((si, no) => { const r = new FileReader(); r.onload = () => si(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(p); });
+
 // ---------- lista de publicaciones y conexión
 const fechaH = i => { const d = new Date(i); return isNaN(d) ? '' : d.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
 const ESTP = { Pide: 'En espera de salir', Enviando: 'Enviando', Programada: 'Programada', Publicada: 'Publicada', Error: 'No salió', Quitar: 'Cancelando', Cancelada: 'Cancelada' };
 V.publicar = () => {
   const E = uno('estado', 'redes') || {}, C = canales(), L = all('publicaciones').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 40);
   const fila = p => { const R = leeJ(p.resultado), atorada = p.estado === 'Enviando' && Date.now() - new Date(p.enviando || p.creado) > 18e5, errs = R.filter(r => r.error);
-    return `<div class="row v"><div class="g"><b translate="no">${esc((p.texto || '').split('\n').find(Boolean)?.slice(0, 90))}</b><br><small>${leeJ(p.canales).map(c => SERV[c.s] || '').join(', ')}</small><br><small>${esc(fechaH(p.fecha))}</small>${errs.map(r => `<br><small class="bad">${SERV[r.s] || ''}: <span translate="no">${esc(txt(r.error))}</span></small>`).join('')}${p.error ? `<br><small class="bad">${esc(p.error)}</small>` : ''}${atorada ? '<br><small class="bad">No se confirmó. Revisa en Buffer si salió antes de repetirla.</small>' : ''}</div><div class="acts"><span class="tag ${p.estado === 'Publicada' ? 'c' : ''}">${ESTP[p.estado] || ''}</span>${R.filter(r => okRed(r.link)).map(r => `<a class="btn" target="_blank" rel="noopener" href="${esc(r.link)}">Ver en ${SERV[r.s]}</a>`).join('')}${p.estado === 'Pide' || (p.estado === 'Programada' && p.fecha > new Date().toISOString()) ? `<button class="del" data-a="pubquita" data-id="${esc(p.id)}">Cancelar</button>` : ''}</div></div>`; };
+    return `<div class="row v"><div class="g"><b translate="no">${esc((p.texto || '').split('\n').find(Boolean)?.slice(0, 90))}</b><br><small>${p.video ? 'Video. ' : ''}${leeJ(p.canales).map(c => SERV[c.s] || '').join(', ')}</small><br><small>${esc(fechaH(p.fecha))}</small>${errs.map(r => `<br><small class="bad">${SERV[r.s] || ''}: <span translate="no">${esc(txt(r.error))}</span></small>`).join('')}${p.error ? `<br><small class="bad">${esc(p.error)}</small>` : ''}${atorada ? '<br><small class="bad">No se confirmó. Revisa en Buffer si salió antes de repetirla.</small>' : ''}</div><div class="acts"><span class="tag ${p.estado === 'Publicada' ? 'c' : ''}">${ESTP[p.estado] || ''}</span>${R.filter(r => okRed(r.link)).map(r => `<a class="btn" target="_blank" rel="noopener" href="${esc(r.link)}">Ver en ${SERV[r.s]}</a>`).join('')}${p.estado === 'Pide' || (p.estado === 'Programada' && p.fecha > new Date().toISOString()) ? `<button class="del" data-a="pubquita" data-id="${esc(p.id)}">Cancelar</button>` : ''}</div></div>`; };
   if ($('lpu').contains(document.activeElement) && document.activeElement.matches('input')) return;
   pon('lpu', `<div class="hola"><h2>${redesOn() ? 'Tus redes están conectadas' : 'Valeria prepara tus publicaciones'}</h2><p>${redesOn() ? C.map(c => `${SERV[c.s]}: <span translate="no">${esc(c.n)}</span>`).join('<br>') : 'Escoge las fotos y Valeria escribe el texto, junta el antes y después y pone tu logo. Hoy puedes compartirlas desde tu teléfono. Si conectas tus redes, también las publica o las programa por ti.'}</p>${E.error ? `<p><b>${esc(E.error)}</b></p>` : ''}</div>
 <h2 style="margin-top:30px">Publicaciones</h2>${L.map(fila).join('') || vacio('Todavía no hay publicaciones enviadas desde aquí.')}

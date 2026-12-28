@@ -199,7 +199,25 @@ function subeFoto(org, id) {
   return revisaBuffer(UrlFetchApp.fetch('https://uploads.buffer.com/uploads', { method: 'post', contentType: 'application/offset+octet-stream', muteHttpExceptions: true, payload: b,
     headers: { Authorization: 'Bearer ' + claveBuffer(), 'Tus-Resumable': '1.0.0', 'Upload-Length': String(b.length), 'Upload-Metadata': 'filename ' + m(id + '.jpg') + ',organizationId ' + m(org) } })).id;
 }
-const borraFotos = q => leeJ(q.fotos).forEach(f => { try { pide('delete', ruta('publifotos/' + f)); } catch (e) {} });
+// El video llega en partes. Se manda a Buffer de 8 en 8 (unos 5 MB) para no llenar la memoria de Apps Script.
+function subeVideo(org, q) {
+  const v = JSON.parse(q.video), m = t => Utilities.base64Encode(t), H = { Authorization: 'Bearer ' + claveBuffer(), 'Tus-Resumable': '1.0.0' };
+  const r = UrlFetchApp.fetch('https://uploads.buffer.com/uploads', { method: 'post', muteHttpExceptions: true, headers: { ...H, 'Upload-Length': String(v.bytes), 'Upload-Metadata': 'filename ' + m(q.id + '.mp4') + ',organizationId ' + m(org) } });
+  if (r.getResponseCode() !== 201) revisaBuffer(r); const K = r.getAllHeaders(), u = K.Location || K.location; if (!u) throw new Error('Buffer no recibió el video.');
+  const url = /^https:/.test(u) ? u : 'https://uploads.buffer.com' + u; if (url.indexOf('https://uploads.buffer.com/') !== 0) throw new Error('Buffer no recibió el video.');
+  let va = 0, fin = null;
+  for (let i = 0; i < v.n; i += 8) {
+    let t = ''; for (let j = i; j < Math.min(v.n, i + 8); j++) { const d = leeDoc('publifotos/' + q.id + '-v' + j); if (!d) throw new Error('Faltó una parte del video.'); t += d.datos; }
+    const b = Utilities.base64Decode(t); fin = UrlFetchApp.fetch(url, { method: 'patch', contentType: 'application/offset+octet-stream', muteHttpExceptions: true, payload: b, headers: { ...H, 'Upload-Offset': String(va) } }); va += b.length; if (fin.getResponseCode() >= 300) revisaBuffer(fin);
+  }
+  const a = JSON.parse(fin.getContentText() || '{}'); if (!a.id) throw new Error('Buffer no terminó de recibir el video.'); return a.id;
+}
+// Buffer prepara el video después de recibirlo; hasta entonces no se puede publicar.
+function listoVideo(org, id) {
+  for (let k = 0; k < 4; k++) { const e = buffer('query A($i: AssetsInput!) { assets(input: $i) { edges { node { id status } } } }', { i: { organizationId: org, ids: [id] } }).assets.edges[0], s = e && e.node.status; if (s === 'ready') return true; if (s === 'failed') throw new Error('Buffer no pudo leer el video.'); if (k < 3) Utilities.sleep(5000 * Math.pow(2, k)); }
+  return false;
+}
+const borraFotos = q => { const v = q.video ? JSON.parse(q.video).n : 0; leeJ(q.fotos).concat(Array.from({ length: v }, (_, i) => q.id + '-v' + i)).forEach(f => { try { pide('delete', ruta('publifotos/' + f)); } catch (e) {} }); };
 
 // Cada 5 minutos: manda lo aprobado, cancela lo que pidieron quitar y confirma lo que ya salió.
 function redes() {
@@ -208,7 +226,7 @@ function redes() {
     const P = PropertiesService.getScriptProperties(), A = leeDoc('ajustes/negocio') || {}, ya = new Date();
     if (ya - new Date(P.getProperty('canalesEl') || 0) > 36e5) { P.setProperty('canalesEl', ya.toISOString()); leeCanales(); }
     busca('publicaciones', 'estado', 'Quitar').forEach(quitaPub);
-    busca('publicaciones', 'estado', 'Pide').slice(0, 4).forEach(q => mandaPub(A, q));
+    busca('publicaciones', 'estado', 'Pide').slice(0, 4).filter((q, i, L) => !q.video || L.findIndex(x => x.video) === i).forEach(q => mandaPub(A, q)); // un video por vuelta
     // Las primeras 2 horas pregunta cada 5 minutos; después, una vez por hora, hasta 2 días
     busca('publicaciones', 'estado', 'Programada').filter(q => { const m = (ya - new Date(q.fecha)) / 6e4; return m > 1 && m < 2880 && (m < 120 || m % 60 < 5); }).slice(0, 10).forEach(q => confirmaPub(A, q));
   } finally { c.releaseLock(); }
@@ -220,12 +238,19 @@ function avisaPub(A, q, texto) {
 const fallasPub = R => R.filter(r => r.error).map(r => r.n + ': ' + r.error).join('\n');
 function mandaPub(A, q) {
   guarda('publicaciones/' + q.id, { estado: 'Enviando', enviando: new Date().toISOString() }); // antes de mandar: nunca sale dos veces
-  const R = [], sub = {}, F = leeJ(q.fotos), tarde = q.ahora === true || new Date(q.fecha) - Date.now() < 12e4;
-  leeJ(q.canales).forEach(c => {
+  const R = [], sub = q.subidos ? JSON.parse(q.subidos) : {}, F = leeJ(q.fotos), tarde = q.ahora === true || new Date(q.fecha) - Date.now() < 12e4, C = leeJ(q.canales), malV = {};
+  if (q.video) for (const o of C.filter(c => c.s !== 'googlebusiness').map(c => c.o).filter((o, i, L) => L.indexOf(o) === i)) {
+    try {
+      const k = o + 'video'; if (!sub[k]) sub[k] = subeVideo(o, q);
+      if (!listoVideo(o, sub[k])) { if ((q.vueltas || 0) >= 12) throw new Error('Buffer tardó demasiado en preparar el video.'); guarda('publicaciones/' + q.id, { estado: 'Pide', subidos: JSON.stringify(sub), vueltas: (q.vueltas || 0) + 1 }); return; } // todavía no se publica nada: se sigue en la próxima vuelta
+    } catch (e) { malV[o] = String(e.message).slice(0, 300); }
+  }
+  C.forEach(c => {
     const r = { s: c.s, n: c.n }; R.push(r);
     try {
-      const ids = (c.s === 'googlebusiness' ? F.slice(0, 1) : F).map(f => sub[c.o + f] || (sub[c.o + f] = subeFoto(c.o, f)));
-      const p = buffer('mutation P($i: CreatePostInput!) { createPost(input: $i) { __typename ... on PostActionSuccess { post { id } } ... on MutationError { message } } }', { i: { channelId: c.id, text: c.s === 'googlebusiness' && q.textoG ? q.textoG : q.texto, schedulingType: 'automatic', needsApproval: false, mode: tarde ? 'shareNow' : 'customScheduled', ...(!tarde && { dueAt: q.fecha }), assets: ids.map(id => ({ image: { id } })), ...(DATOS_RED[c.s] && { metadata: DATOS_RED[c.s] }) } }).createPost;
+      const esV = q.video && c.s !== 'googlebusiness'; if (esV && malV[c.o]) throw new Error(malV[c.o]); // Google no acepta video: recibe la portada como foto
+      const as = esV ? [{ video: { id: sub[c.o + 'video'] } }] : (c.s === 'googlebusiness' ? F.slice(0, 1) : F).map(f => ({ image: { id: sub[c.o + f] || (sub[c.o + f] = subeFoto(c.o, f)) } })), meta = esV && c.s === 'instagram' ? { instagram: { type: 'reel', shouldShareToFeed: true } } : DATOS_RED[c.s];
+      const p = buffer('mutation P($i: CreatePostInput!) { createPost(input: $i) { __typename ... on PostActionSuccess { post { id } } ... on MutationError { message } } }', { i: { channelId: c.id, text: c.s === 'googlebusiness' && q.textoG ? q.textoG : q.texto, schedulingType: 'automatic', needsApproval: false, mode: tarde ? 'shareNow' : 'customScheduled', ...(!tarde && { dueAt: q.fecha }), assets: as, ...(meta && { metadata: meta }) } }).createPost;
       if (p.post) r.id = p.post.id; else r.error = String(p.message || p.__typename).slice(0, 300);
     } catch (e) { r.error = String(e.message).slice(0, 300); }
   });
