@@ -1,0 +1,55 @@
+/* Diseños para elegir en Ajustes. Sin data-dis queda el original, de app.css. Todos usan los colores del logo. */
+
+/* ---------- claro: menú blanco, líneas finas y cifras en una sola franja */
+[data-dis=claro] body{background:light-dark(#f8f9fb,var(--soft))}
+[data-dis=claro] body.app header{background:var(--bg);color:var(--ink);border-bottom-color:var(--line)}
+[data-dis=claro] body.app header button,[data-dis=claro] body.app header select{color:var(--ink);border-color:var(--line)}
+[data-dis=claro] body.app header select option{color:var(--ink);background:var(--bg)}
+[data-dis=claro] body.app header :focus-visible{outline-color:var(--barra)}
+[data-dis=claro] #logo-m{padding:0}
+[data-dis=claro] .pan,[data-dis=claro] .ag,[data-dis=claro] .sec{border-radius:10px}
+[data-dis=claro] .pan>h2{font-size:16px;font-family:Inter,sans-serif;font-weight:600}
+[data-dis=claro] .kpi{gap:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+[data-dis=claro] .kpi>div{border:0;border-radius:0;box-shadow:-1px -1px 0 var(--line);padding:18px 20px}
+[data-dis=claro] .kpi b{font:600 26px/1.15 Inter,sans-serif;letter-spacing:-.02em}
+[data-dis=claro] h1,[data-dis=claro] .bar h2{font-family:Inter,sans-serif;font-weight:600;letter-spacing:-.02em}
+[data-dis=claro] .ag .ic,[data-dis=claro] .sec .ic,[data-dis=claro] .ini{background:color-mix(in srgb,var(--barra) 11%,transparent)}
+[data-dis=claro] .col{background:transparent;border:1px solid var(--line);border-top:3px solid var(--barra)}
+@media(min-width:900px){
+[data-dis=claro] body.app header{border-right:1px solid var(--line)}
+[data-dis=claro] nav a{color:var(--mut)}[data-dis=claro] nav a:hover,[data-dis=claro] body.app .pie button:hover{background:var(--soft);color:var(--ink)}
+[data-dis=claro] nav a[aria-current]{background:color-mix(in srgb,var(--barra) 11%,transparent);color:var(--barra);box-shadow:none}
+[data-dis=claro] body.app .pie button{border-color:transparent;color:var(--mut)}}
+
+/* ---------- oscuro: siempre en modo oscuro, con el color de acento para lo importante */
+:root[data-dis=oscuro]{color-scheme:dark}
+[data-dis=oscuro] body{--bg:color-mix(in srgb,var(--marca) 20%,#10151d);--soft:color-mix(in srgb,var(--marca) 34%,#141b25);--line:color-mix(in srgb,var(--marca) 34%,#2a323d);--ink:#f1f4f8;--mut:#a9b4c2;--barra:var(--btn);--head:color-mix(in srgb,var(--marca) 16%,#090c11);background:color-mix(in srgb,var(--marca) 9%,#090c11)}
+[data-dis=oscuro] .pan,[data-dis=oscuro] .kpi>div,[data-dis=oscuro] .ag,[data-dis=oscuro] .sec{border-radius:16px}
+[data-dis=oscuro] .kpi>div{border-top:3px solid var(--barra)}[data-dis=oscuro] .kpi b{font-size:30px}
+[data-dis=oscuro] body.app header{border-bottom-color:var(--line)}
+[data-dis=oscuro] .tag.c,[data-dis=oscuro] .cal span{background:color-mix(in srgb,var(--barra) 24%,transparent);color:var(--ink)}
+@media(min-width:900px){[data-dis=oscuro] body.app header{border-right-color:var(--line)}[data-dis=oscuro] nav a{color:#c9d2dd}
+[data-dis=oscuro] nav a[aria-current]{background:var(--btn);color:var(--btnink);box-shadow:none}}
+
+/* ---------- arriba: menú horizontal, franja de color en Hoy y tarjetas con sombra */
+[data-dis=arriba] .pan,[data-dis=arriba] .kpi>div,[data-dis=arriba] .ag,[data-dis=arriba] .sec{border-radius:18px;border-color:light-dark(transparent,var(--line));box-shadow:0 1px 2px #0f172a14,0 6px 20px #0f172a12}
+[data-dis=arriba] .ag[aria-pressed=true]{border-color:var(--barra);box-shadow:inset 0 0 0 1px var(--barra)}
+[data-dis=arriba] .pan.av2{border-left:4px solid var(--franja,var(--barra))}
+[data-dis=arriba] button,[data-dis=arriba] .btn{border-radius:99px}[data-dis=arriba] .ag,[data-dis=arriba] .cal button,[data-dis=arriba] .fotos button{border-radius:14px}
+[data-dis=arriba] .seg button{border-radius:0}[data-dis=arriba] .seg button:first-child{border-radius:99px 0 0 99px}[data-dis=arriba] .seg button:last-child{border-radius:0 99px 99px 0}
+[data-dis=arriba] body.app header{border-bottom:0}
+[data-dis=arriba] #s-hoy{position:relative;isolation:isolate}
+[data-dis=arriba] #s-hoy::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw) auto;height:var(--fr,232px);background:var(--head);border-bottom:4px solid var(--franja,var(--head))}
+[data-dis=arriba] .saludo{color:#fff}[data-dis=arriba] #dia{color:#ffffffcc}[data-dis=arriba] .saludo button:not(.pri){background:transparent;color:#fff;border-color:#ffffff66}
+[data-dis=arriba] .saludo{margin-bottom:24px}[data-dis=arriba] .kpi b{font-size:31px}
+@media(min-width:900px){
+[data-dis=arriba] body.app{padding:0 0 32px}
+[data-dis=arriba] body.app header{position:sticky;inset:0 0 auto;width:auto;display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:10px max(16px,calc((100vw - 1240px)/2 + 3vw)) 6px;overflow:visible;border-right:0}
+[data-dis=arriba] .top{display:flex;align-items:center;gap:14px;padding:0}[data-dis=arriba] #logo-m{width:58px;height:46px;padding:3px}[data-dis=arriba] .top strong{text-align:left;font-size:20px}[data-dis=arriba] .top select{width:230px;margin-left:auto;border-radius:99px;min-height:40px}
+[data-dis=arriba] .pie{grid-area:1/2;margin:0;display:flex;align-items:center}[data-dis=arriba] body.app .pie button{min-height:40px}
+[data-dis=arriba] nav{grid-area:2/1/auto/-1;display:flex;justify-content:space-between;gap:2px;margin-inline:-10px}[data-dis=arriba] nav a{gap:7px;padding:9px 10px;font-size:14px;border-radius:99px;white-space:nowrap}[data-dis=arriba] nav .ic{width:18px;height:18px}
+[data-dis=arriba] nav a[aria-current]{background:#fff;color:var(--marca);box-shadow:none}}
+@media(min-width:900px) and (max-width:1180px){[data-dis=arriba] nav .ic{display:none}[data-dis=arriba] nav a{padding-inline:8px}}
+@media(max-width:899px){[data-dis=arriba] #s-hoy::before{height:var(--fr,300px)}
+[data-dis=arriba] nav{inset:auto 10px max(10px,env(safe-area-inset-bottom,0px));border:1px solid light-dark(transparent,var(--line));border-radius:22px;padding:5px;box-shadow:0 8px 28px #0f172a33}[data-dis=arriba] nav a{border-radius:17px}[data-dis=arriba] nav a[aria-current]{background:var(--soft)}[data-dis=arriba] body.app{padding-bottom:104px}[data-dis=arriba] #toast{bottom:100px}}
+@media print{[data-dis] body.app{padding:0;background:#fff}}

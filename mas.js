@@ -305,7 +305,10 @@ function logoListo(b) {
   return s;
 }
 let temaDe = '', logoVisto = '';
-const ponTema = (a, b) => { const k = a + b; if (k === temaDe) return; temaDe = k; P.tema(a, b); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--marca').trim(); };
+const ponTema = (a, b) => { const k = a + b; if (k === temaDe) return; temaDe = k; P.tema(a, b); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.querySelector('header')).backgroundColor; };
+// Diseño de la pantalla: se guarda en cada aparato. En «Menú arriba», la franja de color llega a la mitad de las cifras.
+function marcaDis() { const d = document.documentElement.dataset.dis || ''; document.querySelectorAll('#dis button').forEach(b => b.classList.toggle('pri', b.dataset.d === d)); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.querySelector('header')).backgroundColor; franjaDis(); }
+function franjaDis() { if (document.documentElement.dataset.dis !== 'arriba' || vista !== 'hoy') return; const s = $('s-hoy'), k = $('figs'); s.style.setProperty('--fr', Math.round(k.offsetTop - s.offsetTop * (k.offsetParent !== s) + Math.min(k.offsetHeight / 2, 70)) + 'px'); }
 try { const t = JSON.parse(localStorage.getItem('tema')); if (t) ponTema(t[0], t[1]); } catch {} // para no ver otro color al abrir
 function marcaTema() {
   if (demo || !listos.has('ajustes') || (vista === 'ajustes' && $('fcfg')._t)) return; const D = dat(), L = imgOk(D.logo);
@@ -320,7 +323,8 @@ async function tonos() { const L = imgOk($('c-logo')?.value), r = L && await P.d
 const ajBase = V.ajustes; V.ajustes = () => { ajBase(); if (!document.querySelector('.tonos button')) tonos(); };
 function colorea([a, b]) { $('c-color1').value = a; $('c-color2').value = b; $('fcfg')._t = 1; ponTema(a, b); }
 $('fcfg').addEventListener('input', e => { if (/^c-color/.test(e.target.id)) ponTema($('c-color1').value, $('c-color2').value); });
-Object.assign(A, { tono(b) { const c = [$('c-color1').value, $('c-color2').value]; c[b.dataset.n - 1] = b.dataset.c; colorea(c); }, async collogo() { if (await usaColores()) toast('Colores de tu logo. Toca Guardar ajustes.'); }, colbase() { colorea(P.BASE); toast('Colores originales. Toca Guardar ajustes.'); } });
+Object.assign(A, { diseno(b) { const d = b.dataset.d; if (d) document.documentElement.dataset.dis = d; else delete document.documentElement.dataset.dis; try { localStorage.setItem('diseno', d); } catch {} marcaDis(); marcaNav(); },
+  tono(b) { const c = [$('c-color1').value, $('c-color2').value]; c[b.dataset.n - 1] = b.dataset.c; colorea(c); }, async collogo() { if (await usaColores()) toast('Colores de tu logo. Toca Guardar ajustes.'); }, colbase() { colorea(P.BASE); toast('Colores originales. Toca Guardar ajustes.'); } });
 $('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), s = logoListo(b); $('c-logo').value = s; $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; await usaColores(); toast('Logo y colores listos. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
 
 // ---------- acciones
@@ -363,7 +367,8 @@ A.demo = () => { dBase(); const e = demo; e.equipo.set('q1', { nombre: 'Daniela 
   e.estimados.set('e1', { tipo: 'Estimado', num: 1001, cia: 'retail', ventaId: 'v2', clienteId: 'c', fecha: hoy(), vence: mas(30), estado: 'Enviado', idioma: 'English', impuesto: 0, descuento: 0, creado: hoy(), items: [{ d: 'Exterior painting, two coats', c: 1, p: 6900 }, { d: 'Trim and touch-ups', c: 1, p: 900 }] });
   RECO_C.forEach(([etapa, titulo, tituloEs, texto, textoEs, dias], i) => e.reglas.set('h' + i, { etapa, accion: 'Mandar correo', titulo, tituloEs, texto, textoEs, dias, activa: 'Sí' })); e.cola.set('k1', { clienteId: 'c', ventaId: 'v2', etapa: 'r2', asunto: 'Your estimate for Exterior painting', texto: '', enviarEl: mas(2), estado: 'Pendiente' });
   e.leads.set('l1', { nombre: 'Rosa Díaz', telefono: '555 010 7001', servicio: 'Roofing', mensaje: 'Tengo una gotera después de la tormenta.', cia: 'seguro', creado: hoy() }); pinta(); };
-const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); turno(); marcaTema(); if ($('dmsg').open) pintaIA(); pintaResumen(); };
-addEventListener('resize', marcaNav);
+const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); sincroniza(); turno(); marcaTema(); if ($('dmsg').open) pintaIA(); pintaResumen(); franjaDis(); };
+addEventListener('resize', () => { marcaNav(); franjaDis(); });
 document.querySelector(`#idis [data-l=${enIngles ? 'en' : 'es'}]`).classList.add('pri');
+marcaDis();
 arranca();
