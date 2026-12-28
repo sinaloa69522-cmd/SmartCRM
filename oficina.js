@@ -1,13 +1,13 @@
 // Oficina: cada agente revisa una parte del negocio, dice qué falta y deja listo el mensaje o el pendiente.
 // Encuentran el trabajo con reglas fijas. La inteligencia artificial, en ia.js, es opcional y solo escribe borradores. Ningún agente le escribe a un cliente sin que una persona toque enviar.
 const AGENTES = [
-  ['recepcion', 'Recepción', 'Atiende leads nuevos y mensajes de clientes', 'tel'],
-  ['ventas', 'Ventas', 'Da seguimiento a estimados y trabajos sin cerrar', 'ventas'],
-  ['claims', 'Claims', 'Cuida ajustadores, datos del claim y depreciación', 'escudo'],
-  ['obras', 'Obras', 'Revisa fechas de inicio, subs y sus seguros', 'subs'],
-  ['cobranza', 'Cobranza', 'Vigila saldos vencidos y por vencer', 'cobros'],
-  ['admin', 'Administración', 'Encuentra costos, facturas y datos que faltan', 'estimados'],
-  ['atencion', 'Atención al cliente', 'Informa durante la obra y pide reseñas', 'corazon'],
+  ['recepcion', 'Recepción', 'Atiende leads nuevos y mensajes de clientes', 'tel', 'Sofía'],
+  ['ventas', 'Ventas', 'Da seguimiento a estimados y trabajos sin cerrar', 'ventas', 'Diego'],
+  ['claims', 'Claims', 'Cuida ajustadores, datos del claim y depreciación', 'escudo', 'Elena'],
+  ['obras', 'Obras', 'Revisa fechas de inicio, subs y sus seguros', 'subs', 'Mateo'],
+  ['cobranza', 'Cobranza', 'Vigila saldos vencidos y por vencer', 'cobros', 'Carmen'],
+  ['admin', 'Administración', 'Encuentra costos, facturas y datos que faltan', 'estimados', 'Laura'],
+  ['atencion', 'Atención al cliente', 'Informa durante la obra y pide reseñas', 'corazon', 'Lucía'],
 ];
 const confAg = a => dat().agentes?.[a] || {}, difD = f => /^\d{4}-\d\d-\d\d/.test(f || '') ? Math.round((new Date(hoy()) - new Date(f.slice(0, 10))) / 864e5) : 999;
 const haceD = n => n >= 999 ? 'sin registro de contacto' : n <= 0 ? 'último contacto hoy' : `último contacto hace ${pl(n, 'día', 'días')}`;
@@ -67,13 +67,13 @@ function revisaOficina() {
 }
 
 let agSel = 'recepcion', ofi = [];
-const cuenta = a => ofi.filter(x => x.a === a && !x.enA).length, nomAg = a => confAg(a).nombre || AGENTES.find(x => x[0] === a)[1];
+const cuenta = a => ofi.filter(x => x.a === a && !x.enA).length, nomAg = a => confAg(a).nombre || AGENTES.find(x => x[0] === a)[4];
 V.oficina = () => {
   ofi = revisaOficina(); const n = ofi.filter(x => !x.enA).length, [a, rol, que] = AGENTES.find(x => x[0] === agSel), C = confAg(a), I = ofi.filter(x => x.a === a);
   $('of-n').textContent = n ? `${pl(n, 'cosa', 'cosas')} por revisar entre tus agentes` : 'Todo al corriente';
-  pon('ofi-g', AGENTES.map(([k, r, q, ic]) => { const m = cuenta(k), nm = confAg(k).nombre; return `<button class="ag" data-a="agente" data-id="${k}" aria-pressed="${k === a}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="cu ${m ? 'on' : ''}">${m}</span><b>${esc(nm || r)}</b><small>${nm ? `<span class="rol">${r}. </span>` : ''}${q}</small></button>`; }).join(''));
-  pon('ofi-d', `<div class="bar"><h2>${esc(nomAg(a))}</h2><small>${que}</small></div>${I.map((x, i) => `<div class="row v"><div class="g"><b>${esc(x.t)}</b><br><small>${esc(x.p)}</small>${notaIA(x)}</div><div class="acts">${x.enA ? '<span class="tag">En tu agenda</span>' : ''}${x.m ? `<button class="pri" data-a="agmsj" data-id="${esc(x.k)}">${x.tp === 'msj' ? 'Contestar' : 'Preparar mensaje'}</button>` : ''}<button ${x.m ? '' : 'class="pri"'} data-a="${x.b[1]}"${Object.entries(x.b[2]).map(([p, q]) => ` data-${p}="${esc(q)}"`).join('')}>${x.b[0]}</button>${x.fijo || x.enA ? '' : `<button data-a="agagenda" data-id="${esc(x.k)}">A la agenda</button><button data-a="agpospone" data-id="${esc(x.k)}">Posponer</button>`}</div></div>`).join('') || vacio('No hay nada pendiente en esta área.')}`);
-  if (!$('ofi-c').contains(document.activeElement)) pon('ofi-c', `<h2>Cómo trabaja</h2><div class="gr2"><label class="l">Nombre (opcional)<input id="ag-nombre" maxlength="30" value="${esc(C.nombre)}" placeholder="${rol}"></label><label class="l">Cuando encuentra algo<select id="ag-modo"><option value="">Solo me avisa aquí</option><option value="auto" ${C.modo === 'auto' ? 'selected' : ''}>Lo anota solo en la agenda</option></select></label><label class="l">Le toca a<select id="ag-resp">${quien().map(([v, t]) => `<option value="${esc(v)}" ${v === (C.resp || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`);
+  pon('ofi-g', AGENTES.map(([k, r, q, ic]) => { const m = cuenta(k), nm = nomAg(k); return `<button class="ag" data-a="agente" data-id="${k}" aria-pressed="${k === a}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="cu ${m ? 'on' : ''}">${m}</span><b>${esc(nm)}</b><small><span class="rol">${r}</span><span class="q">. ${q}</span></small></button>`; }).join(''));
+  pon('ofi-d', `<div class="bar"><h2>${esc(nomAg(a))}</h2><small>${rol}. ${que}</small></div>${I.map((x, i) => `<div class="row v"><div class="g"><b>${esc(x.t)}</b><br><small>${esc(x.p)}</small>${notaIA(x)}</div><div class="acts">${x.enA ? '<span class="tag">En tu agenda</span>' : ''}${x.m ? `<button class="pri" data-a="agmsj" data-id="${esc(x.k)}">${x.tp === 'msj' ? 'Contestar' : 'Preparar mensaje'}</button>` : ''}<button ${x.m ? '' : 'class="pri"'} data-a="${x.b[1]}"${Object.entries(x.b[2]).map(([p, q]) => ` data-${p}="${esc(q)}"`).join('')}>${x.b[0]}</button>${x.fijo || x.enA ? '' : `<button data-a="agagenda" data-id="${esc(x.k)}">A la agenda</button><button data-a="agpospone" data-id="${esc(x.k)}">Posponer</button>`}</div></div>`).join('') || vacio('No hay nada pendiente en esta área.')}`);
+  if (!$('ofi-c').contains(document.activeElement)) pon('ofi-c', `<h2>Cómo trabaja</h2><div class="gr2"><label class="l">Nombre<input id="ag-nombre" maxlength="30" value="${esc(nomAg(a))}"></label><label class="l">Cuando encuentra algo<select id="ag-modo"><option value="">Solo me avisa aquí</option><option value="auto" ${C.modo === 'auto' ? 'selected' : ''}>Lo anota solo en la agenda</option></select></label><label class="l">Le toca a<select id="ag-resp">${quien().map(([v, t]) => `<option value="${esc(v)}" ${v === (C.resp || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`);
 };
 $('ofi-c').addEventListener('change', async e => { const c = e.target.id.slice(3), a = agSel; if (!['nombre', 'modo', 'resp'].includes(c)) return; const v = e.target.value.trim(); e.target.blur(); if (demo) { toast('En el ejemplo no se guardan cambios.'); return; } if (await haz(() => put('ajustes', 'negocio', { ...dat(), agentes: { ...dat().agentes, [a]: { ...confAg(a), [c]: v } } }, true))) toast(c === 'modo' && v ? 'Listo. Anotará su trabajo en la agenda cada vez que abras la app.' : 'Guardado.'); });
 
