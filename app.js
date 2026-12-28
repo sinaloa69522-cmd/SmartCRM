@@ -149,6 +149,7 @@ const A={ir:b=>location.hash=b.dataset.v,mas(){lim+=300;pinta()},ficha:b=>abreFi
  async borranota(b){const id=b.dataset.id,d=S().notas.get(id);if(d&&await haz(()=>del('notas',id)))toast('Nota borrada.',()=>put('notas',id,d,true))},
  async borrar(b){const{k,id}=form,d=S()[k].get(id);if(!d)return;if(k==='clientes'&&all('ventas').some(v=>v.clienteId===id)){toast('Este cliente tiene trabajos. Márcalo como Inactivo para conservar el historial.');return}
   if(k==='ventas'&&(await fotosDe(id)).length){toast('Este trabajo tiene fotos. Bórralas primero.');return}
+  if(d.portal){toast('Este trabajo tiene portal. Apágalo primero.');return}
   if(k==='subs'&&ventasT().some(v=>(v.oficios||[]).some(o=>o.sub===id))){toast('Este sub está asignado a un trabajo. Quítalo de ahí primero.');return}
   const ex=k==='clientes'?['notas','pendientes'].flatMap(c=>all(c).filter(x=>x.clienteId===id).map(x=>[c,x.id,S()[c].get(x.id)])):[];b.disabled=true;
   if(await haz(async()=>{for(const[c,i]of ex)await del(c,i);await del(k,id)})){$('dform').close();toast(({ventas:'Trabajo borrado.',clientes:'Cliente borrado.',subs:'Subcontratista borrado.',equipo:'Persona borrada.',plantillas:'Plantilla borrada.',reglas:'Seguimiento borrado.'}[k]||'Pendiente borrado.'),async()=>{await put(k,id,d,true);for(const[c,i,x]of ex)await put(c,i,x,true)})}b.disabled=false},

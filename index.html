@@ -33,7 +33,7 @@
 <dialog id="dlog" aria-labelledby="dl-t"><div class="in"><div class="ht"><h2 id="dl-t">Entra a tu CRM</h2><button data-a="cerrar">Cerrar</button></div><form id="flog" style="display:grid;gap:14px"><label class="l">Correo<input id="lc-e" type="email" autocomplete="username" required></label><label class="l">Contraseña<input id="lc-p" type="password" autocomplete="current-password" required></label><p id="lc-m" class="bad" role="alert"></p><div class="acts"><button class="pri">Entrar</button><button type="button" data-a="olvide">Olvidé mi contraseña</button></div></form></div></dialog>
 <dialog id="dinst" aria-labelledby="dn-t"><div class="in"><div class="ht"><h2 id="dn-t">Instalar la app</h2><button data-a="cerrar">Cerrar</button></div><div id="dn-p"></div></div></dialog>
 <dialog id="dest" aria-labelledby="de-t"><div class="in"><div class="ht"><h2 id="de-t"></h2><button data-a="cerrar">Cancelar</button></div><form id="fes" class="gr"></form></div></dialog>
-<dialog id="dfoto" aria-label="Foto"><div class="in"><div class="ht"><h2 id="ft-t"></h2><button data-a="cerrar">Cerrar</button></div><img id="ft-i" alt=""><button class="del" data-a="borrafoto" style="justify-self:start">Borrar foto</button></div></dialog>
+<dialog id="dfoto" aria-label="Foto"><div class="in"><div class="ht"><h2 id="ft-t"></h2><button data-a="cerrar">Cerrar</button></div><img id="ft-i" alt=""><div class="acts"><button id="ft-p" data-a="portoca" hidden></button><button class="del" data-a="borrafoto">Borrar foto</button></div></div></dialog>
 <dialog id="ficha" aria-labelledby="fi-n"><div class="in"><div class="ht"><h2 id="fi-n"></h2><button data-a="cerrar">Cerrar</button></div><div id="fi-d" style="display:grid;gap:12px"></div>
 <form id="fnota" style="display:grid;gap:8px"><label class="l">Anotar una llamada, visita o acuerdo<textarea id="nota" maxlength="4000" required></textarea></label><button class="pri" style="justify-self:start">Guardar nota</button></form><div id="fi-h"></div></div></dialog>
 <dialog id="dform" aria-labelledby="df-t"><div class="in"><div class="ht"><h2 id="df-t"></h2><button data-a="cerrar">Cancelar</button></div><form id="fo" class="gr"></form><div id="fo-x"></div></div></dialog>
@@ -44,5 +44,5 @@
 <div id="toast" role="status" hidden><span></span><button data-a="deshacer">Deshacer</button></div>
 <script src="papel.js"></script>
 <script src="app.js"></script>
-<script src="mas.js"></script>
+<script src="portal.js"></script><script src="mas.js"></script>
 </body></html>

@@ -14,6 +14,7 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 - `mas.js`: estimados y facturas, fotos, mensajes, seguimientos automáticos, equipo, reportes, leads, envíos automáticos y accesos.
 - `formulario.html`: el formulario público que manda leads al CRM.
 - `estimado.html`: la página donde el cliente ve y firma su estimado desde un enlace privado.
+- `portal.js` y `portal.html`: el portal donde el cliente ve el avance, documentos, fotos y saldo de su trabajo.
 - `automatico.gs` y `appsscript.json`: el programa que manda los correos desde tu cuenta de Google. Se pega en script.google.com.
 - `nube.js`: la conexión con Firebase (entrada con contraseña y base de datos).
 - `firebase-config.js`: los datos de tu proyecto de Firebase. No son secretos.

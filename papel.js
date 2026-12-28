@@ -24,5 +24,5 @@ ${fac && (link || d.pago?.texto) && t.tot > pg ? `<h3 style="margin-top:20px">${
     for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, () => { d = false; });
     L.limpia();
   };
-  return { TX, totEst, larga, imgOk, cabeza, html, lienzo };
+  return { TX, dinero, totEst, larga, imgOk, cabeza, html, lienzo };
 })();

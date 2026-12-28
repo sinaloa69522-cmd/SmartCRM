@@ -70,6 +70,7 @@ function avisos(A) {
     if (resp && esCorreo(l.correo) && MailApp.getRemainingDailyQuota() > 40) manda(A, l.cia, l.correo, 'We received your request / Recibimos tu solicitud', 'Thank you for contacting us. We received your request and will get back to you soon.\n\nGracias por comunicarte. Recibimos tu solicitud y pronto te contactamos.\n\n' + marca(A, l.cia));
   });
   if (av) busca('respuestas', 'tipo', 'f').forEach(r => { if (nuevo('firmas', r.id + r.fecha)) MailApp.sendEmail({ to: yo(), subject: 'Estimado firmado por ' + String(r.nombre).slice(0, 80), body: r.nombre + ' firmó su estimado. Abre tu CRM para registrarlo:\n' + APP }); });
+  if (av) busca('respuestas', 'tipo', 'v').filter(r => r.rev === 'm').forEach(r => { if (nuevo('mensajes', r.id + r.fecha)) MailApp.sendEmail({ to: yo(), subject: 'Mensaje de ' + String(r.nombre).slice(0, 80), body: r.nombre + ' te escribió desde su portal:\n\n' + String(r.firma).slice(0, 1000) + '\n\nAbre tu CRM: ' + APP }); });
 }
 
 function correos(A) {
