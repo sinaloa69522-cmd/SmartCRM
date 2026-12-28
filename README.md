@@ -9,7 +9,9 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 
 ## Cómo funciona
 
-- `index.html`: toda la app, sin instalación ni compilación.
+- `index.html`, `app.css`, `app.js`: la app base (clientes, trabajos, agenda, cobros y subs).
+- `mas.js`: estimados y facturas, fotos, mensajes, seguimientos automáticos, equipo, reportes y leads.
+- `formulario.html`: el formulario público que manda leads al CRM.
 - `nube.js`: la conexión con Firebase (entrada con contraseña y base de datos).
 - `firebase-config.js`: los datos de tu proyecto de Firebase. No son secretos.
 - `firestore.rules`: ejemplo de los permisos que se pegan en Firebase, en Firestore > Rules.

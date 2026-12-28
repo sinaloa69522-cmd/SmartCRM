@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pide tu estimado</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="iconos/icono-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap"><link rel="stylesheet" href="app.css">
+<style>body{padding:0;background:var(--head)}main{max-width:620px;margin:auto;padding:36px 16px;color:#fff}h1{margin-bottom:8px}form,#ok{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;margin-top:22px}#hp{position:absolute;left:-9999px}.ck{display:flex;gap:10px;align-items:start;font-size:15px}.ck input{flex:none}.mut a{color:inherit}</style></head><body><main>
+<p id="em"></p><h1>Request a free estimate</h1><p>Pide tu estimado. We will contact you soon.</p>
+<form id="f" class="gr"><label class="l full">Name / Nombre<input id="nombre" required maxlength="120" autocomplete="name"></label><label class="l">Phone / Teléfono<input id="telefono" type="tel" required maxlength="40" autocomplete="tel"></label><label class="l">Email / Correo<input id="correo" type="email" maxlength="200" autocomplete="email"></label><label class="l full">Address / Dirección<input id="direccion" maxlength="200" autocomplete="street-address"></label>
+<label class="l full">Service / Servicio<select id="servicio"><option>Roofing</option><option>Siding</option><option>Gutters</option><option>Windows &amp; doors</option><option>Storm damage claim</option><option>Water damage</option><option>Kitchen &amp; bath</option><option>Painting</option><option>Flooring</option><option>Other / Otro</option></select></label>
+<label class="l full">How can we help? / ¿Cómo te ayudamos?<textarea id="mensaje" maxlength="1500"></textarea></label><label id="hp" aria-hidden="true">Website<input id="web" tabindex="-1" autocomplete="off"></label>
+<label class="ck full"><input type="checkbox" required>I agree to be contacted about this request by phone, text or email. / Acepto que me contacten sobre esta solicitud por teléfono, mensaje o correo.</label>
+<p id="m" class="bad full" role="alert"></p><button class="pri full" id="b">Send / Enviar</button></form>
+<div id="ok" hidden><h2>Thank you! / ¡Gracias!</h2><p>We received your request. / Recibimos tu solicitud.</p></div></main>
+<script type="module">
+import { firebaseConfig as C } from './firebase-config.js';
+const $ = i => document.getElementById(i), q = new URLSearchParams(location.search);
+$('em').textContent = (q.get('n') || '').slice(0, 60);
+const base = q.has('emulador') && location.hostname === 'localhost' ? 'http://localhost:8085' : 'https://firestore.googleapis.com';
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('b'); if (b.disabled) return; if ($('web').value) { $('f').hidden = true; $('ok').hidden = false; return; }
+  b.disabled = true; $('m').textContent = '';
+  const d = { cia: q.get('c') === 'seguro' ? 'seguro' : 'retail', creado: new Date().toISOString() };
+  for (const k of ['nombre', 'telefono', 'correo', 'direccion', 'servicio', 'mensaje']) d[k] = $(k).value.trim();
+  try {
+    const r = await fetch(`${base}/v1/projects/${C.projectId}/databases/(default)/documents/leads?key=${C.apiKey}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, { stringValue: v }])) }) });
+    if (!r.ok) throw r.status; $('f').hidden = true; $('ok').hidden = false;
+  } catch { $('m').textContent = 'We could not send it. Please try again or call us. / No se pudo enviar. Intenta otra vez o llámanos.'; b.disabled = false; }
+});
+</script></body></html>

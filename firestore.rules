@@ -1,10 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
+    function miembro() {
       // Cambia este correo por los de las personas que pueden usar el CRM, en minúsculas.
-      allow read, write: if request.auth != null
+      return request.auth != null
         && request.auth.token.email in ['tu-correo@ejemplo.com'];
+    }
+    function texto(campo, largo) {
+      return request.resource.data[campo] is string
+        && request.resource.data[campo].size() <= largo;
+    }
+    match /{document=**} {
+      allow read, write: if miembro();
+    }
+    // El formulario web solo puede crear leads nuevos; no puede leer ni cambiar nada.
+    match /leads/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nombre','telefono','correo','direccion','servicio','mensaje','cia','creado'])
+        && request.resource.data.keys().hasAll(['nombre','telefono','correo','direccion','servicio','mensaje','cia','creado'])
+        && texto('nombre', 120) && request.resource.data.nombre.size() > 0
+        && texto('telefono', 40) && texto('correo', 200) && texto('direccion', 200)
+        && texto('servicio', 100) && texto('mensaje', 1500)
+        && request.resource.data.cia in ['retail', 'seguro'] && texto('creado', 40);
     }
   }
 }

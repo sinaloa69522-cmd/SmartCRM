@@ -25,6 +25,7 @@ export async function abre() {
     salir: () => F.signOut(auth),
     olvide: correo => F.sendPasswordResetEmail(auth, correo),
     alCambiar: avisa => F.onAuthStateChanged(auth, u => { nube.correo = u?.email || ''; avisa(u); }),
+    fotos: trabajo => cuida(() => F.getDocs(F.query(F.collection(fs, 'fotos'), F.where('ventaId', '==', trabajo)))),
     db: {
       doc: ruta => {
         const r = F.doc(fs, ruta);
