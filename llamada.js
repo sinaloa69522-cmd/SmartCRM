@@ -44,7 +44,7 @@ $('fll').addEventListener('submit', async e => {
   const i = nid(), ok = await haz(async () => {
     if (!c) return put('leads', i, { nombre: g('nombre') || g('telefono'), telefono: g('telefono'), correo: g('correo'), direccion: g('direccion'), servicio: g('servicio'), mensaje: x, cia: g('cia'), creado: new Date().toISOString(), origen: 'Llamada' }, true);
     await put('notas', i, { clienteId: c.id, texto: 'Llamada: ' + (x || g('servicio') || 'sin resumen'), fecha: new Date().toISOString() }, true);
-    await put('pendientes', i, { titulo: `Devolver la llamada a ${c.nombre}${g('servicio') ? ': ' + g('servicio') : ''}`, tipo: 'Llamada', cia: g('cia'), clienteId: c.id, fecha: hoy(), hora: '', asignado: '', hecho: false, creado: hoy() }, true);
+    await put('pendientes', i, { titulo: idi(`Devolver la llamada a ${c.nombre}`) + `${g('servicio') ? ': ' + g('servicio') : ''}`, tipo: 'Llamada', cia: g('cia'), clienteId: c.id, fecha: hoy(), hora: '', asignado: '', hecho: false, creado: hoy() }, true);
   });
   b.disabled = false; if (!ok) return; $('dlla').close(); $('fll').reset(); toast(c ? 'Guardada en su historial y en la agenda de hoy.' : 'Lead guardado. Acéptalo para crear el cliente y el trabajo.');
 });

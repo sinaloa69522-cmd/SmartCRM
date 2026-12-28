@@ -37,3 +37,6 @@ Solo los correos de la lista de `firestore.rules` son dueños.
 ## Conectar los envíos automáticos
 
 En la app, abre Más > Envíos automáticos y sigue los pasos. Los correos a clientes empiezan apagados: tú los prendes ahí mismo.
+
+## Idioma
+La pantalla sale en inglés; se cambia en Settings > Language / Idioma, por aparato. `idioma.js` traduce solo lo que se ve. El código y los datos guardados siguen en español, así que cada texto nuevo de la app necesita su línea en ese archivo.

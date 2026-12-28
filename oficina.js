@@ -77,7 +77,7 @@ V.oficina = () => {
 };
 $('ofi-c').addEventListener('change', async e => { const c = e.target.id.slice(3), a = agSel; if (!['nombre', 'modo', 'resp'].includes(c)) return; const v = e.target.value.trim(); e.target.blur(); if (demo) { toast('En el ejemplo no se guardan cambios.'); return; } if (await haz(() => put('ajustes', 'negocio', { ...dat(), agentes: { ...dat().agentes, [a]: { ...confAg(a), [c]: v } } }, true))) toast(c === 'modo' && v ? 'Listo. Anotará su trabajo en la agenda cada vez que abras la app.' : 'Guardado.'); });
 
-const pendDe = x => ({ titulo: `${nomAg(x.a)}: ${x.t}. ${x.p}`.slice(0, 200), tipo: { cobranza: 'Cobro', obras: 'Obra', claims: 'Ajustador' }[x.a] || (x.m ? 'Llamada' : 'Otro'), cia: x.v ? getV(x.v).cia : '', clienteId: x.c || '', fecha: hoy(), hora: '', asignado: confAg(x.a).resp || '', agente: x.k, hecho: false, creado: hoy() });
+const pendDe = x => ({ titulo: `${nomAg(x.a)}: ${idi(x.t)}. ${idi(x.p, true)}`.slice(0, 200), tipo: { cobranza: 'Cobro', obras: 'Obra', claims: 'Ajustador' }[x.a] || (x.m ? 'Llamada' : 'Otro'), cia: x.v ? getV(x.v).cia : '', clienteId: x.c || '', fecha: hoy(), hora: '', asignado: confAg(x.a).resp || '', agente: x.k, hecho: false, creado: hoy() });
 const pospone = (x, n) => put(...x.ref, { agP: { ...uno(...x.ref)?.agP, [x.tp]: mas(n) } });
 Object.assign(A, {
   agente(b) { agSel = b.dataset.id; document.activeElement?.blur(); pinta(); if (innerWidth < 900) $('ofi-d').scrollIntoView({ behavior: 'smooth' }); },

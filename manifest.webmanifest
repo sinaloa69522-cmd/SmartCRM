@@ -1,8 +1,8 @@
 {
   "name": "SmartCRM",
   "short_name": "SmartCRM",
-  "description": "Clientes, trabajos, claims, subcontratistas y cobros.",
-  "lang": "es",
+  "description": "Clients, jobs, claims, subcontractors and payments.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

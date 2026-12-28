@@ -5,7 +5,7 @@ const APP = 'https://sinaloa69522-cmd.github.io/SmartCRM/';
 const RAIZ = 'https://firestore.googleapis.com/v1/projects/' + PROYECTO + '/databases/(default)/documents';
 
 function instalar() {
-  leeDoc('ajustes/negocio'); // si falta un permiso, se detiene aquí y lo dice
+  const en = ingles(leeDoc('ajustes/negocio')); // si falta un permiso, se detiene aquí y lo dice
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('revisar').timeBased().everyMinutes(10).create();
   if (claveIA()) ScriptApp.newTrigger('agentesIA').timeBased().everyMinutes(1).create();
@@ -14,7 +14,7 @@ function instalar() {
   revisar();
   const falla = claveIA() && pruebaIA();
   if (claveIA()) guarda('estado/ia', { error: falla });
-  MailApp.sendEmail({ to: yo(), subject: 'SmartCRM: envíos conectados', body: 'Listo. Los envíos automáticos ya están conectados.' + (claveIA() ? '\n' + (falla || 'La inteligencia artificial también quedó conectada.') : '') + '\n\nElige qué quieres que haga en Más > Envíos automáticos:\n' + APP });
+  MailApp.sendEmail({ to: yo(), subject: en ? 'SmartCRM: automatic emails connected' : 'SmartCRM: envíos conectados', body: (en ? 'Done. Automatic emails are now connected.' : 'Listo. Los envíos automáticos ya están conectados.') + (claveIA() ? '\n' + (falla || (en ? 'Artificial intelligence is connected too.' : 'La inteligencia artificial también quedó conectada.')) : '') + (en ? '\n\nChoose what it should do in More > Automatic emails:\n' : '\n\nElige qué quieres que haga en Más > Envíos automáticos:\n') + APP });
 }
 
 // ---------- Firestore
@@ -44,6 +44,7 @@ const hoyL = () => Utilities.formatDate(new Date(), Session.getScriptTimeZone(),
 const horaL = () => +Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'H');
 const yo = () => Session.getEffectiveUser().getEmail();
 const esCorreo = c => /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(c || '');
+const ingles = A => !A || A.idiomaApp !== 'es'; // idioma de los correos para el dueño
 const activo = (A, k, d) => (A[k] || (d ? 'Sí' : 'No')) === 'Sí';
 const marca = (A, cia) => A[cia] || A.nombre || 'Mi negocio';
 const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -67,15 +68,16 @@ function revisar() {
 }
 
 function avisos(A) {
+  const en = ingles(A), abre = en ? 'Open your CRM: ' : 'Abre tu CRM: ';
   const av = activo(A, 'autoAvisos', true), resp = activo(A, 'autoLead', false), ia = claveIA() && activo(A, 'ia', false) && activo(A, 'iaLeads', true);
   if (av || resp || ia) lista('leads').slice(0, 100).forEach(l => {
     if (!nuevo('leads', l.id)) return;
     if (ia) guarda('ia/lead-' + l.id, { tipo: 'lead', auto: true, estado: 'Pide', pedido: new Date().toISOString(), datos: JSON.stringify({ compania: marca(A, l.cia), nombre: String(l.nombre || '').split(' ')[0].slice(0, 40), servicio: String(l.servicio || ''), mensaje: String(l.mensaje || '') }) });
-    if (av && MailApp.getRemainingDailyQuota() > 10) MailApp.sendEmail({ to: yo(), subject: 'Lead nuevo: ' + String(l.nombre).slice(0, 80), body: [l.nombre, l.telefono, l.correo, l.direccion, l.servicio, l.mensaje].filter(Boolean).join('\n') + '\n\nAbre tu CRM: ' + APP });
+    if (av && MailApp.getRemainingDailyQuota() > 10) MailApp.sendEmail({ to: yo(), subject: (en ? 'New lead: ' : 'Lead nuevo: ') + String(l.nombre).slice(0, 80), body: [l.nombre, l.telefono, l.correo, l.direccion, l.servicio, l.mensaje].filter(Boolean).join('\n') + '\n\n' + abre + APP });
     if (resp && esCorreo(l.correo) && MailApp.getRemainingDailyQuota() > 40) manda(A, l.cia, l.correo, 'We received your request / Recibimos tu solicitud', 'Thank you for contacting us. We received your request and will get back to you soon.\n\nGracias por comunicarte. Recibimos tu solicitud y pronto te contactamos.\n\n' + marca(A, l.cia));
   });
-  if (av) busca('respuestas', 'tipo', 'f').forEach(r => { if (nuevo('firmas', r.id + r.fecha)) MailApp.sendEmail({ to: yo(), subject: 'Estimado firmado por ' + String(r.nombre).slice(0, 80), body: r.nombre + ' firmó su estimado. Abre tu CRM para registrarlo:\n' + APP }); });
-  if (av) busca('respuestas', 'tipo', 'v').filter(r => r.rev === 'm').forEach(r => { if (nuevo('mensajes', r.id + r.fecha)) MailApp.sendEmail({ to: yo(), subject: 'Mensaje de ' + String(r.nombre).slice(0, 80), body: r.nombre + ' te escribió desde su portal:\n\n' + String(r.firma).slice(0, 1000) + '\n\nAbre tu CRM: ' + APP }); });
+  if (av) busca('respuestas', 'tipo', 'f').forEach(r => { if (nuevo('firmas', r.id + r.fecha)) MailApp.sendEmail({ to: yo(), subject: (en ? 'Estimate signed by ' : 'Estimado firmado por ') + String(r.nombre).slice(0, 80), body: r.nombre + (en ? ' signed their estimate. Open your CRM to record it:\n' : ' firmó su estimado. Abre tu CRM para registrarlo:\n') + APP }); });
+  if (av) busca('respuestas', 'tipo', 'v').filter(r => r.rev === 'm').forEach(r => { if (nuevo('mensajes', r.id + r.fecha)) MailApp.sendEmail({ to: yo(), subject: (en ? 'Message from ' : 'Mensaje de ') + String(r.nombre).slice(0, 80), body: r.nombre + (en ? ' wrote to you from their portal:\n\n' : ' te escribió desde su portal:\n\n') + String(r.firma).slice(0, 1000) + '\n\n' + abre + APP }); });
 }
 
 function correos(A) {
@@ -106,10 +108,11 @@ const OFICIO = {
     + 'Si «indicacion» trae texto, es lo que el equipo quiere decir: síguela. Responde solo con el texto del mensaje.',
   lead: REGLAS_IA + 'Una persona llenó el formulario de la página. Escribe la primera respuesta de la compañía, en el idioma en que escribió la persona, o en inglés si no se sabe. '
     + 'Agradece, menciona lo que pidió y pregunta qué día le queda bien para la inspección. De 2 a 4 oraciones, sin asunto ni emojis. No ofrezcas perdonar ni cubrir el deducible. Responde solo con el texto del mensaje.',
-  resumen: REGLAS_IA + 'Resume este trabajo para el dueño, en español sencillo y sin formato Markdown. Primero, en 2 o 3 oraciones, cómo va. Después, una línea que empiece con «Ojo:» si hay un riesgo o algo que falta. '
-    + 'Al final, una línea que empiece con «Siguiente paso:» con lo que conviene hacer ahora.',
+  resumen: REGLAS_IA + 'Resume este trabajo para el dueño, en IDIOMA sencillo y sin formato Markdown. Primero, en 2 o 3 oraciones, cómo va. Después, una línea que empiece con «OJO» si hay un riesgo o algo que falta. '
+    + 'Al final, una línea que empiece con «SIGUIENTE» con lo que conviene hacer ahora.',
 };
 
+const oficio = (A, t) => { const en = ingles(A); return OFICIO[t].replace('IDIOMA', en ? 'inglés' : 'español').replace('OJO', en ? 'Watch out:' : 'Ojo:').replace('SIGUIENTE', en ? 'Next step:' : 'Siguiente paso:'); };
 function claude(metodo, camino, cuerpo) {
   return UrlFetchApp.fetch('https://api.anthropic.com/v1/' + camino, {
     method: metodo, contentType: 'application/json', muteHttpExceptions: true,
@@ -153,7 +156,7 @@ function escribeIA(A, q) {
   U.hoy++; U.usos++; PropertiesService.getScriptProperties().setProperty('iaUso', JSON.stringify(U)); // antes de llamar: un fallo nunca se salta el tope
   guarda('ia/' + q.id, { estado: 'Escribiendo' });
   let r; try {
-    r = claude('post', 'messages', { model: m, max_tokens: 4000, output_config: { effort: 'low' }, system: OFICIO[q.tipo], messages: [{ role: 'user', content: '<datos>\n' + q.datos.replace(/<\/?datos>/gi, '') + '\n</datos>' }], ...(m !== 'claude-haiku-5-5' && { fallbacks: 'default' }) });
+    r = claude('post', 'messages', { model: m, max_tokens: 4000, output_config: { effort: 'low' }, system: oficio(A, q.tipo), messages: [{ role: 'user', content: '<datos>\n' + q.datos.replace(/<\/?datos>/gi, '') + '\n</datos>' }], ...(m !== 'claude-haiku-5-5' && { fallbacks: 'default' }) });
   } catch (e) { return mal('Claude tardó demasiado. Intenta otra vez.'); }
   if (r.getResponseCode() !== 200) { const t = errorIA(r); guarda('estado/ia', { error: t }); return mal(t); }
   const R = JSON.parse(r.getContentText()), P = PRECIOS[R.model] || [5, 25], us = R.usage || {};
@@ -167,13 +170,13 @@ function escribeIA(A, q) {
 
 // ---------- cada mañana
 function cadaManana() {
-  const A = leeDoc('ajustes/negocio') || {}, h = hoyL(), V = lista('ventas'), C = Object.fromEntries(lista('clientes').map(c => [c.id, c])), n = v => (C[v.clienteId] || {}).nombre || 'Sin cliente';
+  const A = leeDoc('ajustes/negocio') || {}, h = hoyL(), en = ingles(A), V = lista('ventas'), C = Object.fromEntries(lista('clientes').map(c => [c.id, c])), n = v => (C[v.clienteId] || {}).nombre || (en ? 'No client' : 'Sin cliente');
   const deben = V.filter(v => vendido(v) && saldo(v) > 0 && v.vence && v.vence < h);
   if (activo(A, 'autoResumen', true)) {
     const P = lista('pendientes').filter(p => !p.hecho && p.fecha && p.fecha <= h).sort((a, b) => a.fecha < b.fecha ? -1 : 1), aj = V.filter(v => v.cia === 'seguro' && v.visita === h), S = lista('subs').filter(s => s.coi && dias(h, s.coi) <= 30), L = lista('leads');
     const b = (t, l) => l.length ? t + '\n' + l.slice(0, 30).map(x => '- ' + x).join('\n') + '\n\n' : '';
-    const texto = b('LEADS NUEVOS', L.map(l => l.nombre + ', ' + l.telefono)) + b('PARA HOY', P.map(p => p.titulo + (p.clienteId ? ' (' + n(p) + ')' : '') + (p.fecha < h ? ', atrasado' : p.hora ? ', ' + p.hora : ''))) + b('VISITAS DE AJUSTADOR', aj.map(v => n(v) + ', ' + (v.direccion || v.titulo))) + b('PAGOS VENCIDOS', deben.map(v => n(v) + ': ' + dinero(saldo(v), A))) + b('SEGURO DE SUBS POR VENCER', S.map(s => s.nombre + ': ' + s.coi));
-    MailApp.sendEmail({ to: yo(), subject: 'Tu día en SmartCRM', body: (texto || 'Hoy no tienes nada pendiente.\n\n') + APP });
+    const texto = b(en ? 'NEW LEADS' : 'LEADS NUEVOS', L.map(l => l.nombre + ', ' + l.telefono)) + b(en ? 'TO DO TODAY' : 'PARA HOY', P.map(p => p.titulo + (p.clienteId ? ' (' + n(p) + ')' : '') + (p.fecha < h ? (en ? ', overdue' : ', atrasado') : p.hora ? ', ' + p.hora : ''))) + b(en ? 'ADJUSTER VISITS' : 'VISITAS DE AJUSTADOR', aj.map(v => n(v) + ', ' + (v.direccion || v.titulo))) + b(en ? 'OVERDUE PAYMENTS' : 'PAGOS VENCIDOS', deben.map(v => n(v) + ': ' + dinero(saldo(v), A))) + b(en ? 'SUB INSURANCE EXPIRING SOON' : 'SEGURO DE SUBS POR VENCER', S.map(s => s.nombre + ': ' + s.coi));
+    MailApp.sendEmail({ to: yo(), subject: en ? 'Your day in SmartCRM' : 'Tu día en SmartCRM', body: (texto || (en ? 'You have nothing pending today.\n\n' : 'Hoy no tienes nada pendiente.\n\n')) + APP });
   }
   if (activo(A, 'autoCobro', false)) deben.forEach(v => {
     const c = C[v.clienteId] || {}, d = dias(v.vence, h); if ([1, 7, 14, 30].indexOf(d) < 0 || c.noMolestar === 'Sí' || !esCorreo(c.correo) || MailApp.getRemainingDailyQuota() <= 10 || !nuevo('cobros', v.id + v.vence + d)) return;
@@ -187,5 +190,5 @@ function cadaManana() {
 function respaldo() {
   const A = leeDoc('ajustes/negocio') || {}; if (!activo(A, 'autoRespaldo', true)) return;
   const D = {}; ['ajustes', 'clientes', 'ventas', 'pendientes', 'notas', 'subs', 'equipo', 'estimados', 'plantillas', 'reglas'].forEach(c => { D[c] = lista(c); });
-  MailApp.sendEmail({ to: yo(), subject: 'Respaldo de SmartCRM ' + hoyL(), body: 'Guarda este correo. Trae una copia de tus datos, sin las fotos.', attachments: [Utilities.newBlob(JSON.stringify(D), 'application/json', 'smartcrm-' + hoyL() + '.json')] });
+  MailApp.sendEmail({ to: yo(), subject: (ingles(A) ? 'SmartCRM backup ' : 'Respaldo de SmartCRM ') + hoyL(), body: ingles(A) ? 'Keep this email. It has a copy of your data, without the photos.' : 'Guarda este correo. Trae una copia de tus datos, sin las fotos.', attachments: [Utilities.newBlob(JSON.stringify(D), 'application/json', 'smartcrm-' + hoyL() + '.json')] });
 }

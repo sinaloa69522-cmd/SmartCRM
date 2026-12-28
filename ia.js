@@ -38,12 +38,12 @@ $('dm-b').addEventListener('click', e => { const i = msj && idMsjIA(); if (e.tar
 
 // ---------- leads
 const borradorLead = id => { const d = iaOn() && uno('ia', 'lead-' + id); return d && d.estado === 'Listo' ? txt(d.texto, 4000) : ''; };
-const notaIA = x => { const d = iaOn() && uno('ia', x.tp === 'lead' ? x.k : 'b-' + x.k); return !d || viejaIA(d, 2 * 864e5) ? '' : d.estado === 'Listo' ? `<br><small><b>Respuesta lista:</b> ${esc(d.texto.length > 160 ? d.texto.slice(0, 160) + '…' : d.texto)}</small>` : enIA(d) ? '<br><small>La IA está escribiendo la respuesta.</small>' : ''; };
+const notaIA = x => { const d = iaOn() && uno('ia', x.tp === 'lead' ? x.k : 'b-' + x.k); return !d || viejaIA(d, 2 * 864e5) ? '' : d.estado === 'Listo' ? `<br><small><b>Respuesta lista:</b> <span translate="no">${esc(d.texto.length > 160 ? d.texto.slice(0, 160) + '…' : d.texto)}</span></small>` : enIA(d) ? '<br><small>La IA está escribiendo la respuesta.</small>' : ''; };
 
 // ---------- resumen de un trabajo
 function pintaResumen() {
   const e = $('ia-r'), d = e && form?.id && uno('ia', 's-' + form.id); if (!e) return;
-  pon('ia-r', !iaOn() || !d ? '' : `<div class="pan" style="margin-bottom:18px"><h3>Resumen</h3>${enIA(d) ? '<p class="mut">Leyendo el trabajo. Tarda uno o dos minutos.</p>' : d.estado === 'Listo' ? `<p style="white-space:pre-line">${esc(d.texto)}</p><small>Hecho con IA, ${esc(fecha(iso(new Date(d.listo))))}. Puede equivocarse.</small>` : `<p class="mut">${esc(d.error || 'No hubo respuesta. Intenta otra vez.')}</p>`}</div>`);
+  pon('ia-r', !iaOn() || !d ? '' : `<div class="pan" style="margin-bottom:18px"><h3>Resumen</h3>${enIA(d) ? '<p class="mut">Leyendo el trabajo. Tarda uno o dos minutos.</p>' : d.estado === 'Listo' ? `<p translate="no" style="white-space:pre-line">${esc(d.texto)}</p><small>Hecho con IA, ${esc(fecha(iso(new Date(d.listo))))}. Puede equivocarse.</small>` : `<p class="mut">${esc(d.error || 'No hubo respuesta. Intenta otra vez.')}</p>`}</div>`);
 }
 
 // ---------- ajustes de la inteligencia artificial
