@@ -6,7 +6,7 @@ const P = (() => {
   const larga = (s, i) => /^\d{4}-\d\d-\d\d/.test(s || '') ? new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).toLocaleDateString(i === 'Español' ? 'es-US' : 'en-US', { dateStyle: 'long' }) : '';
   const imgOk = s => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
   const dinero = m => n => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: m || 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: Number.isInteger(+n || 0) ? 0 : 2, maximumFractionDigits: 2 }).format(+n || 0); } catch { return '$' + n; } };
-  const cabeza = n => `<div>${imgOk(n?.logo) ? `<img src="${n.logo}" alt="" style="max-height:72px;max-width:200px;display:block;margin-bottom:8px">` : ''}<h3>${esc(n?.nombre)}</h3>${(n?.lineas || []).map(esc).join('<br>')}</div>`;
+  const cabeza = n => `<div>${imgOk(n?.logo) ? `<img src="${n.logo}" alt="" style="max-height:130px;max-width:min(240px,100%);display:block;margin-bottom:8px">` : ''}<h3>${esc(n?.nombre)}</h3>${(n?.lineas || []).map(esc).join('<br>')}</div>`;
   const agua = n => n?.agua !== 'No' && imgOk(n?.logo) ? `<div class="agua" aria-hidden="true"><img src="${n.logo}" alt=""></div>` : '';
   // d: { e: estimado, neg: {nombre, logo, lineas}, cli: [líneas], moneda, pagado, pago: {link, texto} }
   const html = d => {
@@ -48,7 +48,9 @@ ${fac && (link || d.pago?.texto) && t.tot > pg ? `<h3 style="margin-top:20px">${
     const L = [...G.values()].map(o => { const p = [o[1] / o[0], o[2] / o[0], o[3] / o[0]]; return { p, n: o[0], w: o[0] * (.2 + (Math.max(...p) - Math.min(...p)) / 255) }; }).sort((a, b) => b.w - a.w), S = [];
     const lejos = (a, b) => Math.hypot((a[0] - b[0]) * .8, a[1] - b[1], (a[2] - b[2]) * .7) > 62;
     for (const y of L) { if (S.length === 5) break; if ((!S.length || y.n > n * .012) && S.every(z => lejos(z.p, y.p))) S.push(y); }
-    const T = S.map(y => aHex(y.p)), dos = S.slice(0, 2).sort((a, b) => luz(a.p) - luz(b.p)).map(y => aHex(y.p)); // el más oscuro va en el encabezado
+    // De segundo va el que tenga otro color de verdad (azul con naranja), no otro tono del mismo.
+    const vivo = y => (Math.max(...y.p) - Math.min(...y.p)) / 255 > .25, giro = (a, b) => { const g = Math.abs(hsl(a.p)[0] - hsl(b.p)[0]); return Math.min(g, 360 - g); }, seg = S.find(y => vivo(S[0]) && vivo(y) && giro(S[0], y) > 40) || S[1];
+    const T = S.map(y => aHex(y.p)), dos = [S[0], seg].filter(Boolean).sort((a, b) => luz(a.p) - luz(b.p)).map(y => aHex(y.p)); // el más oscuro va en el encabezado
     return { dos: [dos[0], dos[1] || dos[0]], todos: T };
   }
   const lienzo = L => {

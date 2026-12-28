@@ -274,6 +274,16 @@ $('facc').addEventListener('submit', async e => {
 });
 
 // ---------- logo y colores
+// Quita el margen blanco o transparente y lo deja nítido sin que pese de más.
+function logoListo(b) {
+  const lienza = (w, h, f) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const x = c.getContext('2d', { willReadFrequently: true }); f(x, c); return [c, x]; };
+  const e = Math.min(1, 400 / Math.max(b.width, b.height)), [c, x] = lienza(b.width * e, b.height * e, (x, c) => x.drawImage(b, 0, 0, c.width, c.height)), D = x.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1, clara = false; for (let i = 0; i < D.length; i += 4) { if (D[i + 3] < 250) clara = true; if (D[i + 3] < 20 || Math.min(D[i], D[i + 1], D[i + 2]) > 240) continue; const X = i / 4 % c.width, Y = Math.floor(i / 4 / c.width); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  if (x1 < 0) { x0 = y0 = 0; x1 = c.width - 1; y1 = c.height - 1; } x0 = Math.max(0, x0 - 4); y0 = Math.max(0, y0 - 4); x1 = Math.min(c.width, x1 + 5); y1 = Math.min(c.height, y1 + 5);
+  const w = (x1 - x0) / e, h = (y1 - y0) / e; let m = 720, s;
+  do { const k = Math.min(1, m / Math.max(w, h)); s = lienza(w * k, h * k, (x, c) => { if (!clara) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); } x.imageSmoothingQuality = 'high'; x.drawImage(b, x0 / e, y0 / e, w, h, 0, 0, c.width, c.height); })[0].toDataURL(clara ? 'image/png' : 'image/jpeg', .88); m *= .8; } while (s.length > 220000 && m > 200);
+  return s;
+}
 let temaDe = '', logoVisto = '';
 const ponTema = (a, b) => { const k = a + b; if (k === temaDe) return; temaDe = k; P.tema(a, b); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue('--marca').trim(); };
 try { const t = JSON.parse(localStorage.getItem('tema')); if (t) ponTema(t[0], t[1]); } catch {} // para no ver otro color al abrir
@@ -291,7 +301,7 @@ const ajBase = V.ajustes; V.ajustes = () => { ajBase(); if (!document.querySelec
 function colorea([a, b]) { $('c-color1').value = a; $('c-color2').value = b; $('fcfg')._t = 1; ponTema(a, b); }
 $('fcfg').addEventListener('input', e => { if (/^c-color/.test(e.target.id)) ponTema($('c-color1').value, $('c-color2').value); });
 Object.assign(A, { tono(b) { const c = [$('c-color1').value, $('c-color2').value]; c[b.dataset.n - 1] = b.dataset.c; colorea(c); }, async collogo() { if (await usaColores()) toast('Colores de tu logo. Toca Guardar ajustes.'); }, colbase() { colorea(P.BASE); toast('Colores originales. Toca Guardar ajustes.'); } });
-$('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), k = Math.min(1, 320 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); $('c-logo').value = c.toDataURL('image/png'); $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; await usaColores(); toast('Logo y colores listos. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
+$('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), s = logoListo(b); $('c-logo').value = s; $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; await usaColores(); toast('Logo y colores listos. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
 
 // ---------- acciones
 Object.assign(A, {
