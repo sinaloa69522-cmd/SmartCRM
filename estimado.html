@@ -21,13 +21,13 @@ try {
   if (!q.has('ver')) crea('v', {}).catch(() => {});
   const vencido = d.e.vence && d.e.vence < new Date(Date.now() - 864e5).toISOString().slice(0, 10);
   if (d.e.tipo === 'Estimado' && !d.e.firma && d.e.estado !== 'Rechazado' && !vencido) {
-    $('t1').textContent = t('Accept and sign', 'Aceptar y firmar'); $('t2').textContent = t('Your full name', 'Tu nombre completo'); $('t3').textContent = t('I accept this estimate and agree to sign it electronically.', 'Acepto este estimado y estoy de acuerdo en firmarlo electrónicamente.'); $('ok').textContent = t('Sign and accept', 'Firmar y aceptar'); $('otra').textContent = t('Clear signature', 'Borrar firma');
+    $('t1').textContent = t('Approve the project', 'Aprobar el proyecto'); $('t2').textContent = t('Your full name', 'Tu nombre completo'); $('t3').textContent = t('I accept this estimate, approve the project and agree to sign electronically.', 'Acepto este estimado, apruebo el proyecto y estoy de acuerdo en firmar electrónicamente.'); $('ok').textContent = t('Sign and approve', 'Firmar y aprobar'); $('otra').textContent = t('Clear signature', 'Borrar firma');
     P.lienzo($('lienzo')); $('fz').hidden = false; $('otra').onclick = () => $('lienzo').limpia();
     $('ok').onclick = async () => {
       const n = $('nom').value.trim(); $('er').textContent = '';
       if (!n || !$('lienzo').usado || !$('ac').checked) { $('er').textContent = t('Please add your name, your signature and check the box.', 'Falta tu nombre, tu firma o marcar la casilla.'); return; }
       $('ok').disabled = true;
-      try { const r = await crea('f', { firma: $('lienzo').toDataURL('image/png'), nombre: n, rev: d.e.rev || 1 }); if (!r.ok && r.status !== 409) throw 0; $('fz').innerHTML = `<h2>${t('Thank you! We received your signature.', '¡Gracias! Recibimos tu firma.')}</h2>`; } catch { $('er').textContent = t('We could not send it. Please try again.', 'No se pudo enviar. Intenta otra vez.'); $('ok').disabled = false; }
+      try { const r = await crea('f', { firma: $('lienzo').toDataURL('image/png'), nombre: n, rev: d.e.rev || 1 }); if (!r.ok && r.status !== 409) throw 0; $('fz').innerHTML = `<h2>${t('Thank you! You approved the project and we received your signature.', '¡Gracias! Aprobaste el proyecto y recibimos tu firma.')}</h2>`; } catch { $('er').textContent = t('We could not send it. Please try again.', 'No se pudo enviar. Intenta otra vez.'); $('ok').disabled = false; }
     };
   } else if (vencido && d.e.tipo === 'Estimado' && !d.e.firma) { $('msg').hidden = false; $('msg').textContent = t('This estimate has expired. Please contact us for a new one.', 'Este estimado ya venció. Comunícate con nosotros para renovarlo.'); }
 } catch { $('msg').textContent = nada; }
