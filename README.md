@@ -10,8 +10,11 @@ CRM en español para un contratista general con dos compañías: ventas retail e
 ## Cómo funciona
 
 - `index.html`, `app.css`, `app.js`: la app base (clientes, trabajos, agenda, cobros y subs).
-- `mas.js`: estimados y facturas, fotos, mensajes, seguimientos automáticos, equipo, reportes y leads.
+- `papel.js`: cómo se ven los estimados y facturas, en la app y en el enlace del cliente.
+- `mas.js`: estimados y facturas, fotos, mensajes, seguimientos automáticos, equipo, reportes, leads, envíos automáticos y accesos.
 - `formulario.html`: el formulario público que manda leads al CRM.
+- `estimado.html`: la página donde el cliente ve y firma su estimado desde un enlace privado.
+- `automatico.gs` y `appsscript.json`: el programa que manda los correos desde tu cuenta de Google. Se pega en script.google.com.
 - `nube.js`: la conexión con Firebase (entrada con contraseña y base de datos).
 - `firebase-config.js`: los datos de tu proyecto de Firebase. No son secretos.
 - `firestore.rules`: ejemplo de los permisos que se pegan en Firebase, en Firestore > Rules.
@@ -22,5 +25,11 @@ Los datos de clientes se guardan en Firebase, no en este repositorio. No subas a
 
 ## Dar acceso a otra persona
 
-1. En Firebase, abre Authentication > Users > Add user y crea su usuario.
-2. En Firestore > Rules, agrega su correo a la lista, en minúsculas, y publica. Todas las personas de la lista pueden ver y cambiar todo.
+1. En la app, abre Más > Accesos y escribe su nombre, su correo y una contraseña.
+2. Esa persona puede ver y agregar información. No puede borrar trabajos ni clientes, ni cambiar ajustes o accesos.
+
+Solo los correos de la lista de `firestore.rules` son dueños.
+
+## Conectar los envíos automáticos
+
+En la app, abre Más > Envíos automáticos y sigue los pasos. Los correos a clientes empiezan apagados: tú los prendes ahí mismo.

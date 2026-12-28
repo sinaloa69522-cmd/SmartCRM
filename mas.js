@@ -1,10 +1,12 @@
 // Estimados, fotos, mensajes, seguimientos automáticos, equipo, reportes y leads. Usa lo que define app.js.
+const { TX, totEst, larga, imgOk, cabeza: cabezaP } = P;
 const uno = (id, n) => S()[id].get(n), equipoN = id => S().equipo.get(id)?.nombre || '';
 const SEC = [
   ['estimados', 'Estimados y facturas', 'Hazlos, fírmalos y guárdalos en PDF'], ['cobros', 'Cobros', 'Quién te debe y pagos recibidos'],
   ['reportes', 'Reportes', 'Ventas, ganancia, cierres y comisiones'], ['subs', 'Subcontratistas', 'Seguro, W-9, licencia y trabajos'],
   ['equipo', 'Equipo de ventas', 'Vendedores y comisiones'], ['mensajes', 'Mensajes', 'Plantillas y mensajes a un grupo'],
   ['automatico', 'Seguimientos automáticos', 'Pendientes que se crean solos'], ['formulario', 'Formulario para tu web', 'Recibe leads directo en el CRM'],
+  ['robot', 'Envíos automáticos', 'Correos que salen solos, avisos y respaldo'], ['accesos', 'Accesos', 'Usuario y contraseña para tus empleados'],
   ['ajustes', 'Ajustes', 'Tu negocio, etapas y copias de tus datos'],
 ];
 function marcaNav() {
@@ -18,31 +20,48 @@ const EV = () => [...CIAS.flatMap(c => ETA[c].map(([e]) => [e, cfg()[c] + ': ' +
 const fVentas = F.ventas, fClientes = F.clientes, fPend = F.pendientes;
 const quien = () => [['', 'Sin asignar'], ...all('equipo').sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')).map(e => [e.id, e.nombre])];
 F.ventas = d => { const l = fVentas(d); l.splice(-1, 0, ['vendedorId', 'Vendedor', quien()], ['motivo', 'Motivo, si se perdió', ['', 'Precio', 'Eligió a otro', 'Claim negado', 'No contesta', 'Ya no lo hará', 'Otro']]); return l; };
-F.clientes = () => { const l = fClientes(); l.splice(-1, 0, ['etiquetas', 'Etiquetas (separadas por comas)', 'text'], ['noMolestar', 'Acepta mensajes de grupo', [['', 'Sí'], ['Sí', 'No']]]); return l; };
+F.clientes = () => { const l = fClientes(); l.splice(-1, 0, ['etiquetas', 'Etiquetas (separadas por comas)', 'text'], ['noMolestar', 'Acepta mensajes automáticos y de grupo', [['', 'Sí'], ['Sí', 'No']]], ['idioma', 'Idioma del cliente', ['English', 'Español']]); return l; };
 F.pendientes = () => [...fPend(), ['asignado', 'Responsable', quien()]];
 F.equipo = () => [['nombre', 'Nombre', 'text', 1, 1], ['telefono', 'Teléfono', 'tel'], ['correo', 'Correo', 'email'], ['comision', 'Comisión (%)', 'num'], ['base', 'Se calcula sobre', ['Venta', 'Ganancia']]];
 F.plantillas = () => [['nombre', 'Nombre de la plantilla', 'text', 1, 1], ['texto', 'Mensaje. Puedes usar: {nombre} {negocio} {compania} {trabajo} {direccion} {saldo} {visita} {vendedor} {resena}', 'area', 1, 1]];
-F.reglas = () => [['etapa', 'Cuando un trabajo llegue a', EV()], ['titulo', 'Crear este pendiente', 'text', 1], ['tipo', 'Tipo', ['Llamada', 'Inspección', 'Cita', 'Ajustador', 'Obra', 'Cobro', 'Otro']], ['dias', 'Días después', 'num'], ['activa', 'Activo', ['Sí', 'No']]];
+F.reglas = () => [['etapa', 'Cuando un trabajo llegue a', EV()], ['accion', 'La app debe', [['', 'Crear un pendiente'], ['Mandar correo', 'Mandar un correo al cliente']]], ['titulo', 'Pendiente, o asunto del correo', 'text', 1, 1], ['texto', 'Si es correo: mensaje en inglés', 'area', 0, 1], ['tituloEs', 'Si es correo: asunto en español', 'text', 0, 1], ['textoEs', 'Si es correo: mensaje en español', 'area', 0, 1], ['tipo', 'Si es pendiente: tipo', ['Llamada', 'Inspección', 'Cita', 'Ajustador', 'Obra', 'Cobro', 'Otro']], ['dias', 'Días después', 'num'], ['activa', 'Activo', ['Sí', 'No']]];
 Object.assign(NOM, { equipo: 'persona', plantillas: 'plantilla', reglas: 'seguimiento' });
 
 // ---------- seguimientos automáticos
 const RECO_R = [['r0', 'Llamar al lead', 'Llamada', 0], ['r2', 'Preguntar por el estimado', 'Llamada', 2], ['r2', 'Segundo seguimiento del estimado', 'Llamada', 7], ['r3', 'Pedir materiales y confirmar subs', 'Obra', 1], ['r5', 'Pedir reseña', 'Llamada', 2],
   ['s0', 'Llamar al lead', 'Llamada', 0], ['s2', 'Confirmar fecha del ajustador', 'Ajustador', 3], ['s3', 'Dar seguimiento a la aseguradora', 'Llamada', 5], ['s4', 'Confirmar que llegó el primer cheque', 'Cobro', 7], ['s6', 'Mandar documentos para liberar la depreciación', 'Cobro', 1], ['s6', 'Pedir reseña', 'Llamada', 5]];
-async function seguimientos(v) {
-  const cr = [], ya = new Set(all('pendientes').filter(p => !p.hecho).map(p => p.clienteId + '|' + p.titulo));
+// Devuelve lo que creó, como [colección, id], para poder deshacerlo.
+async function seguimientos(v, id = '') {
+  const cr = [], ya = new Set(all('pendientes').filter(p => !p.hecho).map(p => p.clienteId + '|' + p.titulo)), c = cli(v.clienteId);
   for (const r of all('reglas')) {
     if (r.etapa !== v.etapa || r.activa === 'No') continue;
+    const i = nid();
+    if (r.accion === 'Mandar correo') {
+      const t = c?.idioma === 'Español' ? r.textoEs || r.texto : r.texto || r.textoEs;
+      if (!id || !t || !/^\S+@\S+\.\S+$/.test(c?.correo || '') || c.noMolestar === 'Sí' || all('cola').some(q => q.ventaId === id && q.reglaId === r.id)) continue;
+      await put('cola', i, { reglaId: r.id, ventaId: id, clienteId: v.clienteId, cia: v.cia, etapa: v.etapa, asunto: rellena(c?.idioma === 'Español' ? r.tituloEs || r.titulo : r.titulo, c, v), texto: rellena(t, c, v), enviarEl: mas(+r.dias || 0), estado: 'Pendiente', creado: hoy() }, true);
+      cr.push(['cola', i]); continue;
+    }
     const titulo = r.titulo + (v.titulo ? ': ' + v.titulo : '');
     if (ya.has((v.clienteId || '') + '|' + titulo)) continue;
-    const id = nid();
-    await put('pendientes', id, { titulo, tipo: r.tipo || 'Otro', cia: v.cia, clienteId: v.clienteId || '', fecha: mas(+r.dias || 0), hora: '', asignado: v.vendedorId || '', hecho: false, creado: hoy() }, true);
-    cr.push(id);
+    await put('pendientes', i, { titulo, tipo: r.tipo || 'Otro', cia: v.cia, clienteId: v.clienteId || '', fecha: mas(+r.dias || 0), hora: '', asignado: v.vendedorId || '', hecho: false, creado: hoy() }, true);
+    cr.push(['pendientes', i]);
   }
   return cr;
 }
+// [etapa, asunto, asunto en español, inglés, español, días]
+const RECO_C = [
+  ['r2', 'Your estimate for {trabajo}', 'Tu estimado de {trabajo}', 'Hi {nombre},\n\nJust checking in on your estimate for {trabajo}. Do you have any questions? Reply to this email and we will be glad to help.\n\n{compania}', 'Hola {nombre}:\n\n¿Pudiste revisar tu estimado de {trabajo}? Si tienes dudas, responde a este correo y con gusto te ayudamos.\n\n{compania}', 3],
+  ['r3', 'Welcome to {compania}', 'Bienvenido a {compania}', 'Hi {nombre},\n\nThank you for choosing us for {trabajo}. We will contact you soon to confirm your start date.\n\n{compania}', 'Hola {nombre}:\n\nGracias por elegirnos para {trabajo}. Pronto te contactamos para confirmar la fecha de inicio.\n\n{compania}', 0],
+  ['r5', 'How did we do?', '¿Cómo lo hicimos?', 'Hi {nombre},\n\nThank you for trusting us with {trabajo}. If you have a minute, we would appreciate a review: {resena}\n\n{compania}', 'Hola {nombre}:\n\nGracias por confiarnos {trabajo}. Si tienes un minuto, nos ayudaría mucho una reseña: {resena}\n\n{compania}', 3],
+  ['s2', 'Your claim: next steps', 'Tu claim: próximos pasos', 'Hi {nombre},\n\nYour claim is open. When your insurance company gives you the adjuster appointment, please send us the date so we can be there.\n\n{compania}', 'Hola {nombre}:\n\nTu claim ya está abierto. Cuando la aseguradora te dé la cita del ajustador, mándanos la fecha para estar presentes.\n\n{compania}', 0],
+  ['s4', 'Your claim was approved', 'Tu claim fue aprobado', 'Hi {nombre},\n\nGood news: your claim for {trabajo} was approved. Please let us know when the first insurance check arrives so we can schedule the work.\n\n{compania}', 'Hola {nombre}:\n\nBuenas noticias: tu claim de {trabajo} fue aprobado. Avísanos cuando llegue el primer cheque de la aseguradora para programar el trabajo.\n\n{compania}', 0],
+  ['s6', 'How did we do?', '¿Cómo lo hicimos?', 'Hi {nombre},\n\nThank you for trusting us with {trabajo}. If you have a minute, we would appreciate a review: {resena}\n\n{compania}', 'Hola {nombre}:\n\nGracias por confiarnos {trabajo}. Si tienes un minuto, nos ayudaría mucho una reseña: {resena}\n\n{compania}', 5],
+];
 V.automatico = () => {
   const L = all('reglas').sort((a, b) => (a.etapa || '').localeCompare(b.etapa || '') || a.dias - b.dias), N = Object.fromEntries(EV());
-  pon('lre', L.map(r => fila('reglas', r, r.titulo, `${N[r.etapa] || ''}, ${+r.dias ? pl(+r.dias, 'día después', 'días después') : 'el mismo día'}`, r.activa === 'No' ? '<span class="tag">Apagado</span>' : '')).join('') || `<div class="hola"><h2>Empieza con los recomendados</h2><p>Son ${RECO_R.length} seguimientos para retail e insurance: llamar al lead, preguntar por el estimado, confirmar al ajustador, pedir la depreciación y más.</p><button class="pri" data-a="recoR">Agregar los recomendados</button></div>`);
+  $('lre')._h = null; pon('lre', L.map(r => fila('reglas', r, (r.accion ? 'Correo: ' : '') + r.titulo, `${N[r.etapa] || ''}, ${+r.dias ? pl(+r.dias, 'día después', 'días después') : 'el mismo día'}`, r.activa === 'No' ? '<span class="tag">Apagado</span>' : '')).join('') || `<div class="hola"><h2>Empieza con los recomendados</h2><p>Son ${RECO_R.length} seguimientos para retail e insurance: llamar al lead, preguntar por el estimado, confirmar al ajustador, pedir la depreciación y más.</p><button class="pri" data-a="recoR">Agregar los recomendados</button></div>`);
+  if (L.length) $('lre').insertAdjacentHTML('beforeend', L.some(r => r.accion) ? '' : `<div class="hola" style="margin-top:24px"><h2>Agrega correos al cliente</h2><p>Son ${RECO_C.length} correos en inglés o español: seguimiento del estimado, bienvenida, pasos del claim y reseña. Salen solos cuando conectas los envíos en <a href="#robot" style="color:inherit">Envíos automáticos</a>.</p><button class="pri" data-a="recoC">Agregar los correos</button></div>`);
 };
 
 // ---------- mensajes
@@ -97,9 +116,8 @@ V.equipo = () => {
 };
 
 // ---------- estimados y facturas
-const totEst = e => { const sub = r2((e.items || []).reduce((s, i) => s + (+i.c || 0) * (+i.p || 0), 0)), desc = Math.min(sub, r2(+e.descuento || 0)), imp = r2((sub - desc) * (+e.impuesto || 0) / 100); return { sub, desc, imp, tot: r2(sub - desc + imp) }; };
 const numDe = e => (e.tipo === 'Factura' ? 'F-' : 'E-') + e.num;
-const filaE = e => `<div class="row"><div class="g"><button class="n" data-a="papel" data-id="${esc(e.id)}">${esc(cn(e.clienteId))}</button><small>${esc([numDe(e), e.ventaId && getV(e.ventaId)?.titulo, fecha(e.fecha)].filter(Boolean).join(', '))}</small></div><span class="num">${$$(totEst(e).tot)}</span><span class="tag ${e.estado === 'Aceptado' ? 'c' : ''}">${esc(e.estado || 'Borrador')}</span></div>`;
+const filaE = e => `<div class="row"><div class="g"><button class="n" data-a="papel" data-id="${esc(e.id)}">${esc(cn(e.clienteId))}</button><small>${esc([numDe(e), e.ventaId && getV(e.ventaId)?.titulo, fecha(e.fecha)].filter(Boolean).join(', '))}</small></div>${e.vistoEl && e.estado === 'Enviado' ? '<small>Visto</small>' : ''}<span class="num">${$$(totEst(e).tot)}</span><span class="tag ${e.estado === 'Aceptado' ? 'c' : ''}">${esc(e.estado || 'Borrador')}</span></div>`;
 V.estimados = () => { const q = norm($('qe').value).trim(); pon('le', all('estimados').filter(e => (!cia || e.cia === cia) && (!q || norm(cn(e.clienteId) + ' ' + numDe(e)).includes(q))).sort((a, b) => (b.creado || '').localeCompare(a.creado || '') || b.num - a.num).slice(0, 200).map(filaE).join('') || vacio('Aún no hay documentos aquí. Haz un estimado, muéstralo en tu pantalla y que el cliente lo firme.')); };
 $('qe').addEventListener('input', V.estimados);
 let est = null;
@@ -127,7 +145,7 @@ $('fes').addEventListener('submit', async e => {
   const id = est.id || nid(), an = est.id && uno('estimados', id);
   const num = an && an.tipo === d.tipo ? an.num : Math.max(1000, ...all('estimados').filter(x => x.tipo === d.tipo).map(x => +x.num || 0)) + 1;
   if (est.firma) Object.assign(d, { firma: '', firmadoPor: '', firmadoEl: '', estado: d.estado === 'Aceptado' ? 'Enviado' : d.estado });
-  const ok = await haz(() => put('estimados', id, { ...d, num, ...(!an && { creado: new Date().toISOString() }) }, !an)); b.disabled = false;
+  const ok = await haz(async () => { await put('estimados', id, { ...d, num, rev: (an?.rev || (an ? 1 : 0)) + 1, ...(!an && { creado: new Date().toISOString() }) }, !an); if (an?.token) await publica(id); }); b.disabled = false;
   if (ok) { $('dest').close(); verPapel(id); }
 });
 async function acepta(id, extra = {}) {
@@ -135,31 +153,44 @@ async function acepta(id, extra = {}) {
   return haz(async () => {
     await put('estimados', id, { estado: 'Aceptado', ...extra }); if (!sube || e.tipo !== 'Estimado') return;
     await put('ventas', e.ventaId, { cia: v.cia, etapa: 'r3', monto: totEst(e).tot, ganadaEl: hoy(), perdidaEl: '' }); if (c?.estado === 'Prospecto') await put('clientes', v.clienteId, { estado: 'Cliente' });
-    await seguimientos({ ...v, etapa: 'r3' });
+    await seguimientos({ ...v, etapa: 'r3' }, e.ventaId);
   });
 }
-const TX = { English: { Estimado: 'Estimate', Factura: 'Invoice', para: 'Prepared for', fecha: 'Date', val: 'Valid until', pag: 'Due date', d: 'Description', c: 'Qty', p: 'Price', t: 'Amount', sub: 'Subtotal', desc: 'Discount', imp: 'Tax', tot: 'Total', pagado: 'Paid', saldo: 'Balance due', notas: 'Notes and terms', firma: 'Accepted by', lic: 'License', claim: 'Claim', fotos: 'Photo report', aseg: 'Insurance company', perd: 'Date of loss' }, Español: { Estimado: 'Estimado', Factura: 'Factura', para: 'Preparado para', fecha: 'Fecha', val: 'Válido hasta', pag: 'Pagar antes de', d: 'Descripción', c: 'Cant.', p: 'Precio', t: 'Importe', sub: 'Subtotal', desc: 'Descuento', imp: 'Impuesto', tot: 'Total', pagado: 'Pagado', saldo: 'Saldo', notas: 'Notas y condiciones', firma: 'Aceptado por', lic: 'Licencia', claim: 'Claim', fotos: 'Reporte de fotos', aseg: 'Aseguradora', perd: 'Fecha del daño' } };
-const larga = (s, i) => /^\d{4}-\d\d-\d\d/.test(s || '') ? new Date(+s.slice(0, 4), s.slice(5, 7) - 1, +s.slice(8, 10)).toLocaleDateString(i === 'Español' ? 'es-US' : 'en-US', { dateStyle: 'long' }) : '';
-const imgOk = s => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
-const cabeza = (c, T) => { const D = dat(); return `<div><h3>${esc(marca(c))}</h3>${[D.direccion, D.telefono, D.correo, D.licencia && T.lic + ': ' + D.licencia].filter(Boolean).map(esc).join('<br>')}</div>`; };
+const negocio = c => { const D = dat(); return { nombre: marca(c), logo: imgOk(D.logo), lineas: [D.direccion, D.telefono, D.correo, D.licencia && 'License: ' + D.licencia].filter(Boolean) }; };
+const datosPapel = e => { const c = cli(e.clienteId), v = e.ventaId && getV(e.ventaId), { token, creado, vistoEl, ventaId, clienteId, ...x } = e; return { e: x, neg: negocio(e.cia), cli: [c?.nombre, v?.direccion || c?.direccion, c?.telefono, c?.correo, v && esSeg(v) && v.claim && 'Claim: ' + v.claim].filter(Boolean), moneda: cfg().moneda, pagado: v ? pagado(v) : 0, pago: { link: dat().pagoLink || '', texto: dat().pagoTexto || '' } }; };
+const urlEst = k => new URL('estimado.html', location.href).href.split('?')[0] + '?k=' + k + (new URLSearchParams(location.search).has('emulador') ? '&emulador' : '');
+// El cliente ve una copia aparte, que solo se abre con un enlace imposible de adivinar.
+async function publica(id) { const e = uno('estimados', id); if (e?.token) await put('publicos', e.token, { datos: JSON.stringify(datosPapel(e)), creado: hoy() }, true); }
+async function comparte(id) {
+  if (demo) { toast('En el ejemplo no se crean enlaces.'); return ''; } if (!puede()) return '';
+  const e = uno('estimados', id), k = e.token || [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+  return await haz(async () => { await put('publicos', k, { datos: JSON.stringify(datosPapel(e)), creado: hoy() }, true); if (!e.token) await put('estimados', id, { token: k, ...(e.estado === 'Borrador' && { estado: 'Enviado' }) }); }) ? k : '';
+}
+// Firmas y visitas que dejó el cliente
+const enCurso = new Set();
+async function recibe() {
+  if (demo || !vivo || listos.size < COLS.length) return;
+  for (const r of all('respuestas')) {
+    if (enCurso.has(r.id)) continue; enCurso.add(r.id); const e = all('estimados').find(x => x.token === r.token);
+    const ok = await haz(async () => {
+      if (e && r.tipo === 'v') await put('estimados', e.id, { vistoEl: txt(r.fecha, 40) });
+      if (e && r.tipo === 'f' && !e.firma) {
+        if (String(e.rev || 1) !== txt(r.rev) || !imgOk(r.firma)) await put('pendientes', nid(), { titulo: `El cliente firmó una versión anterior de ${numDe(e)}. Mándale la nueva`, tipo: 'Llamada', cia: e.cia, clienteId: e.clienteId, fecha: hoy(), hora: '', hecho: false, creado: hoy() }, true);
+        else if (await acepta(e.id, { firma: r.firma, firmadoPor: txt(r.nombre, 120), firmadoEl: iso(new Date(txt(r.fecha, 40) || Date.now())) })) { await publica(e.id); toast(`${txt(r.nombre, 120)} firmó ${numDe(e)}.`); } else throw {};
+      }
+      await del('respuestas', r.id);
+    });
+    if (!ok) setTimeout(() => enCurso.delete(r.id), 60000); else enCurso.delete(r.id);
+  }
+}
 let papel = null;
 function verPapel(id) {
-  const e = uno('estimados', id); if (!e) return; const I = TX[e.idioma] ? e.idioma : 'English', T = TX[I], c = cli(e.clienteId), v = e.ventaId && getV(e.ventaId), t = totEst(e), fac = e.tipo === 'Factura', pg = fac && v ? Math.min(t.tot, pagado(v)) : 0;
-  papel = { id, titulo: `${T[e.tipo]} ${numDe(e)} ${c?.nombre || ''}` };
-  $('pbar').innerHTML = `<button class="pri" data-a="imprime">Imprimir o guardar PDF</button>${!fac && !e.firma ? '<button data-a="firma">Firmar aquí</button>' : ''}${!fac && e.estado !== 'Aceptado' ? '<button data-a="acepta">Marcar aceptado</button>' : ''}${!fac ? '<button data-a="afactura">Convertir en factura</button>' : ''}<button data-a="msjest">Enviar resumen</button><button data-a="editaest">Editar</button><button data-a="cerrar">Cerrar</button>`;
-  $('papel').innerHTML = `<div class="dos">${cabeza(e.cia, T)}<div class="d" style="white-space:normal"><h2>${T[e.tipo]}</h2>${esc(numDe(e))}<br>${T.fecha}: ${esc(larga(e.fecha, I))}${e.vence ? `<br>${fac ? T.pag : T.val}: ${esc(larga(e.vence, I))}` : ''}</div></div>
-<div><h3>${T.para}</h3>${[c?.nombre, v?.direccion || c?.direccion, c?.telefono, c?.correo, v && esSeg(v) && v.claim && T.claim + ': ' + v.claim].filter(Boolean).map(esc).join('<br>')}</div>
-<table><thead><tr><th>${T.d}</th><th class="d">${T.c}</th><th class="d">${T.p}</th><th class="d">${T.t}</th></tr></thead><tbody>${(e.items || []).map(i => `<tr><td>${esc(i.d)}</td><td class="d">${esc(i.c)}</td><td class="d">${$$(i.p)}</td><td class="d">${$$(r2(i.c * i.p))}</td></tr>`).join('')}</tbody></table>
-<div class="tt"><div><span>${T.sub}</span><span>${$$(t.sub)}</span></div>${t.desc ? `<div><span>${T.desc}</span><span>-${$$(t.desc)}</span></div>` : ''}${t.imp ? `<div><span>${T.imp} (${esc(e.impuesto)}%)</span><span>${$$(t.imp)}</span></div>` : ''}<div class="g"><span>${T.tot}</span><span>${$$(t.tot)}</span></div>${pg ? `<div><span>${T.pagado}</span><span>-${$$(pg)}</span></div><div class="g"><span>${T.saldo}</span><span>${$$(t.tot - pg)}</span></div>` : ''}</div>
-${e.notas ? `<h3 style="margin-top:20px">${T.notas}</h3><p style="white-space:pre-wrap">${esc(e.notas)}</p>` : ''}${imgOk(e.firma) ? `<div style="margin-top:26px;break-inside:avoid"><img src="${e.firma}" alt="" style="height:90px;max-width:100%;display:block"><div style="border-top:1px solid #111;padding-top:4px;max-width:340px">${T.firma} ${esc(e.firmadoPor)}, ${esc(larga(e.firmadoEl, I))}</div></div>` : ''}`;
-  if (!$('dpap').open) $('dpap').showModal(); $('dpap').scrollTop = 0;
+  const e = uno('estimados', id); if (!e) return; const fac = e.tipo === 'Factura';
+  papel = { id, titulo: `${TX[TX[e.idioma] ? e.idioma : 'English'][e.tipo]} ${numDe(e)} ${cli(e.clienteId)?.nombre || ''}` };
+  $('pbar').innerHTML = `<button class="pri" data-a="msjest">Mandar al cliente</button><button data-a="imprime">Imprimir o guardar PDF</button>${!fac && !e.firma ? '<button data-a="firma">Firmar aquí</button>' : ''}${!fac && e.estado !== 'Aceptado' ? '<button data-a="acepta">Marcar aceptado</button>' : ''}${!fac ? '<button data-a="afactura">Convertir en factura</button>' : ''}<button data-a="editaest">Editar</button><button data-a="cerrar">Cerrar</button>${e.vistoEl ? `<small style="flex-basis:100%">El cliente lo abrió: ${esc(fecha(e.vistoEl))}</small>` : ''}`;
+  $('papel').innerHTML = P.html(datosPapel(e)); if (!$('dpap').open) $('dpap').showModal(); $('dpap').scrollTop = 0;
 }
-// firma
-{ const L = $('lienzo'), x = L.getContext('2d'); let d = false; const p = e => { const r = L.getBoundingClientRect(); return [(e.clientX - r.left) * L.width / r.width, (e.clientY - r.top) * L.height / r.height]; };
-  L.limpia = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, L.width, L.height); x.strokeStyle = '#111'; x.lineWidth = 5; x.lineCap = x.lineJoin = 'round'; L.usado = false; };
-  L.addEventListener('pointerdown', e => { d = true; try { L.setPointerCapture(e.pointerId); } catch {} x.beginPath(); x.moveTo(...p(e)); });
-  L.addEventListener('pointermove', e => { if (d) { x.lineTo(...p(e)); x.stroke(); L.usado = true; } });
-  for (const t of ['pointerup', 'pointercancel']) L.addEventListener(t, () => { d = false; }); }
+P.lienzo($('lienzo'));
 
 // ---------- fotos (una por documento; se leen solo al abrir el trabajo)
 const demoFotos = new Map(); let fotos = [], fotoId = null;
@@ -211,32 +242,64 @@ const urlForm = c => new URL('formulario.html', location.href).href + `?c=${c}&n
 V.formulario = () => pon('lf', `<p>Pon este enlace en tu página, en Facebook, en Google o en un mensaje. Lo que la gente llene aparece en <b>Hoy</b> como lead nuevo.</p>${CIAS.map(c => `<div><h3>${esc(cfg()[c])}</h3><p style="overflow-wrap:anywhere;margin:6px 0 10px">${esc(urlForm(c))}</p><div class="acts"><button data-a="copia" data-id="${c}">Copiar enlace</button><a class="btn" target="_blank" rel="noopener" href="${esc(urlForm(c))}">Ver formulario</a></div></div>`).join('')}<p class="mut">Para que funcione, Firebase debe permitir leads nuevos. Se activa una sola vez, en Firestore, Rules.</p>`);
 V.mas = () => pon('lm', SEC.map(([h, n, s]) => `<div class="row"><div class="g"><a href="#${h}" style="color:inherit;font-weight:600;display:block;padding:4px 0">${n}</a><small>${s}</small></div></div>`).join(''));
 
+// ---------- envíos automáticos (los hace automatico.gs desde la cuenta de Google del dueño)
+const OPC = [['autoResumen', 'Mandarme un resumen cada mañana', 1], ['autoAvisos', 'Avisarme por correo cuando llegue un lead o firmen un estimado', 1], ['autoRespaldo', 'Mandarme un respaldo de mis datos cada semana', 1], ['autoCorreos', 'Mandar a los clientes los correos de mis seguimientos', 0], ['autoLead', 'Responder al instante a los leads del formulario', 0], ['autoCobro', 'Recordar los pagos vencidos a los clientes, a los 1, 7, 14 y 30 días', 0]];
+V.robot = () => {
+  const u = uno('estado', 'robot')?.ultima, min = u ? Math.round((Date.now() - new Date(u)) / 6e4) : null, on = min !== null && min < 60, D = dat(), Q = all('cola').sort((a, b) => (a.enviarEl || '').localeCompare(b.enviarEl || ''));
+  pon('lro', `<div class="hola"><h2>${on ? 'Los envíos están conectados' : u ? 'Los envíos se detuvieron' : 'Falta conectar los envíos'}</h2><p>${on ? `Última revisión: hace ${pl(Math.max(0, min), 'minuto', 'minutos')}. Los correos salen de tu Gmail, entre 9 de la mañana y 7 de la noche.` : u ? `La última revisión fue ${esc(fecha(u))}. Abre Google Apps Script y ejecuta «instalar» otra vez.` : 'Se conecta una sola vez con tu cuenta de Google, gratis. Los correos salen de tu propio Gmail, hasta 100 al día.'}</p></div>
+<h2 style="margin-top:30px">Qué quieres que haga sola</h2>${OPC.map(([k, n, d]) => `<label class="row" style="cursor:pointer"><span class="chk"><input type="checkbox" data-op="${k}" ${(D[k] ?? (d ? 'Sí' : 'No')) === 'Sí' ? 'checked' : ''}></span><span class="g">${n}</span></label>`).join('')}
+<h2 style="margin-top:30px">Correos programados</h2>${Q.filter(q => q.estado === 'Pendiente').map(q => `<div class="row"><div class="g"><b>${esc(cn(q.clienteId))}</b><br><small>${esc(q.asunto)}</small></div><small>${esc(fecha(q.enviarEl))}</small><button class="del" data-a="quitacola" data-id="${esc(q.id)}">Cancelar</button></div>`).join('') || vacio('No hay correos en espera.')}
+${Q.some(q => q.estado !== 'Pendiente') ? `<h2 style="margin-top:30px">Últimos</h2>${Q.filter(q => q.estado !== 'Pendiente').reverse().slice(0, 15).map(q => `<div class="row"><div class="g"><b>${esc(cn(q.clienteId))}</b><br><small>${esc(q.asunto)}</small></div><small class="${q.estado === 'Error' ? 'bad' : ''}">${esc(q.estado)}</small></div>`).join('')}` : ''}
+<h2 style="margin-top:30px">${on ? 'Volver a conectar' : 'Cómo se conecta'}</h2><ol style="padding-left:22px;display:grid;gap:10px"><li>Entra a <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener" style="color:inherit">Google Apps Script</a> con la cuenta de Google que usaste en Firebase.</li><li>Borra lo que haya en el editor y pega el código. <button data-a="copiacod" data-id="gs">Copiar código</button></li><li>Abre Configuración del proyecto (el engrane) y activa «Mostrar el archivo de manifiesto appsscript.json».</li><li>Vuelve al editor, abre appsscript.json, borra lo que haya y pega los permisos. <button data-a="copiacod" data-id="json">Copiar permisos</button></li><li>Guarda, abre el primer archivo, elige la función «instalar» y toca Ejecutar. Google te pedirá permiso.</li></ol>`);
+};
+$('lro').addEventListener('change', async e => { const k = e.target.dataset.op, v = e.target.checked; if (!k) return; if (!await haz(() => put('ajustes', 'negocio', { ...dat(), [k]: v ? 'Sí' : 'No' }, true))) e.target.checked = !v; else toast(v ? 'Activado.' : 'Apagado.'); });
+
+// ---------- accesos
+V.accesos = async () => {
+  if (demo || !vivo) { pon('lac', vacio('Entra con tu usuario para dar accesos.')); return; }
+  let L; try { L = (await nube.lista('accesos')).docs.map(d => ({ ...d.data(), id: d.id })); } catch { $('facc').hidden = true; pon('lac', vacio('Solo el dueño puede dar accesos. Si eres el dueño, publica las reglas nuevas en Firebase.')); return; }
+  $('facc').hidden = false; $('lac')._h = null;
+  pon('lac', `<h2>Con acceso</h2>${L.map(a => `<div class="row"><div class="g"><b>${esc(a.nombre || a.id)}</b><br><small>${esc(a.id)}</small></div><button class="del" data-a="quitacceso" data-id="${esc(a.id)}">Quitar acceso</button></div>`).join('') || vacio('Solo tú tienes acceso.')}`);
+};
+$('facc').addEventListener('submit', async e => {
+  e.preventDefault(); const b = e.target.querySelector('.pri'), m = $('ac-m'), c = $('ac-c').value.trim().toLowerCase(); if (b.disabled) return; if (!puede() || demo) return; b.disabled = true; m.textContent = '';
+  try { await nube.crea(c, $('ac-p').value); await db.doc('accesos/' + c).set({ correo: c, nombre: $('ac-n').value.trim(), creado: hoy() }); e.target.reset(); toast('Acceso creado. Mándale el enlace, su correo y su contraseña.'); V.accesos(); } catch (x) { m.textContent = { 'auth/email-already-in-use': 'Ese correo ya tiene usuario. Bórralo en Firebase, en Authentication, y vuelve a crearlo aquí.', 'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.', 'auth/invalid-email': 'Ese correo no es válido.', 'permission-denied': 'Solo el dueño puede dar accesos.' }[x?.code] || 'No se pudo crear. Intenta otra vez.'; }
+  b.disabled = false;
+});
+
+// ---------- logo
+$('fcfg').addEventListener('change', async e => { if (e.target.id !== 'logo-a' || !e.target.files[0]) return; try { const b = await createImageBitmap(e.target.files[0]), k = Math.min(1, 320 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); $('c-logo').value = c.toDataURL('image/png'); $('logo-v').src = $('c-logo').value; $('logo-v').hidden = false; toast('Logo listo. Toca Guardar ajustes.'); } catch { toast('No se pudo leer la imagen. Usa JPG o PNG.'); } });
+
 // ---------- acciones
 Object.assign(A, {
   estimado(b) { if (puede()) abreEst(null, { ...(b.dataset.t && { tipo: b.dataset.t }), ...(b.dataset.v && { ventaId: b.dataset.v }) }); },
   papel: b => verPapel(b.dataset.id), item() { $('its').insertAdjacentHTML('beforeend', filaI()); $('its').lastChild.firstChild.focus(); }, quitaitem(b) { b.closest('.it').remove(); sumaE(); },
   editaest() { const i = papel.id; $('dpap').close(); abreEst(i); },
-  async borraest() { const i = est.id, d = uno('estimados', i); if (d && await haz(() => del('estimados', i))) { $('dest').close(); toast('Documento borrado.', () => put('estimados', i, d, true)); } },
+  async borraest() { const i = est.id, d = uno('estimados', i); if (d && await haz(async () => { if (d.token) await del('publicos', d.token); await del('estimados', i); })) { $('dest').close(); toast('Documento borrado.', async () => { await put('estimados', i, d, true); await publica(i); }); } },
   imprime() { const t = document.title; document.title = papel.titulo; addEventListener('afterprint', () => { document.title = t; }, { once: true }); print(); },
   async acepta() { if (await acepta(papel.id)) { verPapel(papel.id); toast('Estimado aceptado.'); } },
-  async afactura() { const { id, firma, firmadoPor, firmadoEl, ...e } = { ...uno('estimados', papel.id) }, n = nid(), num = Math.max(1000, ...all('estimados').filter(x => x.tipo === 'Factura').map(x => +x.num || 0)) + 1; if (await haz(() => put('estimados', n, { ...e, tipo: 'Factura', num, estado: 'Borrador', fecha: hoy(), vence: mas(15), creado: new Date().toISOString() }, true))) { verPapel(n); toast('Factura creada.'); } },
-  msjest() { const e = uno('estimados', papel.id), T = TX[e.idioma] || TX.English, es = e.idioma === 'Español', c = cli(e.clienteId), n = (c?.nombre || '').split(' ')[0]; msj = { c: e.clienteId, v: e.ventaId, texto: es ? `Hola ${n}, te comparto tu ${e.tipo.toLowerCase()} ${numDe(e)} de ${marca(e.cia)}. Total: ${$$(totEst(e).tot)}. Te mando el PDF por aquí.` : `Hi ${n}, here is your ${T[e.tipo].toLowerCase()} ${numDe(e)} from ${marca(e.cia)}. Total: ${$$(totEst(e).tot)}. I will send the PDF here.` }; pintaMsj(); },
+  async afactura() { const { id, firma, firmadoPor, firmadoEl, token, vistoEl, rev, ...e } = { ...uno('estimados', papel.id) }, n = nid(), num = Math.max(1000, ...all('estimados').filter(x => x.tipo === 'Factura').map(x => +x.num || 0)) + 1; if (await haz(() => put('estimados', n, { ...e, tipo: 'Factura', num, estado: 'Borrador', fecha: hoy(), vence: mas(15), creado: new Date().toISOString() }, true))) { verPapel(n); toast('Factura creada.'); } },
+  async msjest(b) { b.disabled = true; const k = await comparte(papel.id); b.disabled = false; if (!k) return; const e = uno('estimados', papel.id), T = TX[e.idioma] || TX.English, es = e.idioma === 'Español', f = e.tipo === 'Factura', c = cli(e.clienteId), n = (c?.nombre || '').split(' ')[0]; msj = { c: e.clienteId, v: e.ventaId, texto: es ? `Hola ${n}, aquí está tu ${e.tipo.toLowerCase()} de ${marca(e.cia)} por ${$$(totEst(e).tot)}. ${f ? 'Puedes verla aquí' : 'Puedes verlo y firmarlo aquí'}: ${urlEst(k)}` : `Hi ${n}, here is your ${T[e.tipo].toLowerCase()} from ${marca(e.cia)} for ${$$(totEst(e).tot)}. ${f ? 'View it here' : 'View and sign it here'}: ${urlEst(k)}` }; pintaMsj(); },
   firma() { $('lienzo').limpia(); $('fi-nom').value = cn(uno('estimados', papel.id).clienteId); $('dfir').showModal(); }, limpiafirma() { $('lienzo').limpia(); },
-  async guardafirma(b) { const n = $('fi-nom').value.trim(); if (!n || !$('lienzo').usado) { toast('Falta el nombre o la firma.'); return; } b.disabled = true; const ok = await acepta(papel.id, { firma: $('lienzo').toDataURL('image/png'), firmadoPor: n, firmadoEl: hoy() }); b.disabled = false; if (ok) { $('dfir').close(); verPapel(papel.id); toast('Firmado y aceptado.'); } },
+  async guardafirma(b) { const n = $('fi-nom').value.trim(); if (!n || !$('lienzo').usado) { toast('Falta el nombre o la firma.'); return; } b.disabled = true; const ok = await acepta(papel.id, { firma: $('lienzo').toDataURL('image/png'), firmadoPor: n, firmadoEl: hoy() }); b.disabled = false; if (ok) { haz(() => publica(papel.id)); $('dfir').close(); verPapel(papel.id); toast('Firmado y aceptado.'); } },
   mensaje(b) { msj = { c: b.dataset.c, v: b.dataset.v || '', texto: '' }; if (cli(msj.c)) pintaMsj(); else toast('Este trabajo no tiene cliente.'); },
   sigmsj() { if (++msj.i >= msj.grupo.length) { $('dmsg').close(); toast('Terminaste el grupo.'); return; } msj.c = msj.grupo[msj.i]; pintaMsj(); },
   async recoP(b) { if (!puede()) return; b.disabled = true; await haz(async () => { for (const [nombre, texto] of PL) await put('plantillas', nid(), { nombre, texto, creado: hoy() }, true); }); },
   async recoR(b) { if (!puede()) return; b.disabled = true; await haz(async () => { for (const [etapa, titulo, tipo, dias] of RECO_R) await put('reglas', nid(), { etapa, titulo, tipo, dias, activa: 'Sí', creado: hoy() }, true); }); },
+  async recoC(b) { if (!puede()) return; b.disabled = true; await haz(async () => { for (const [etapa, titulo, tituloEs, texto, textoEs, dias] of RECO_C) await put('reglas', nid(), { etapa, accion: 'Mandar correo', titulo, tituloEs, texto, textoEs, tipo: 'Otro', dias, activa: 'Sí', creado: hoy() }, true); }); b.disabled = false; },
+  async quitacola(b) { const i = b.dataset.id, d = uno('cola', i); if (d && await haz(() => del('cola', i))) toast('Correo cancelado.', () => put('cola', i, d, true)); },
+  async copiacod(b) { try { const r = await fetch(b.dataset.id === 'gs' ? 'automatico.gs' : 'appsscript.json'); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); toast('Copiado. Pégalo en Google Apps Script.'); } catch { toast('No se pudo copiar. Intenta otra vez.'); } },
+  async quitacceso(b) { const i = b.dataset.id; if (await haz(() => db.doc('accesos/' + i).delete())) { toast('Ya no tiene acceso.', async () => { await db.doc('accesos/' + i).set({ correo: i, creado: hoy() }); V.accesos(); }); V.accesos(); } },
   subefoto() { $('fo-a').click(); }, foto(b) { const f = fotos.find(x => x.id === b.dataset.id); if (!f) return; fotoId = f.id; $('ft-t').textContent = f.etiqueta; $('ft-i').src = imgOk(f.datos); $('dfoto').showModal(); },
   async borrafoto() { const f = fotos.find(x => x.id === fotoId), { id, ...d } = f || {}, pone = () => demo ? void demoFotos.set(id, d) : db.doc('fotos/' + id).set(d); if (f && await haz(() => demo ? void demoFotos.delete(id) : db.doc('fotos/' + id).delete())) { $('dfoto').close(); pintaFotos(f.ventaId); toast('Foto borrada.', async () => { await pone(); pintaFotos(f.ventaId); }); } },
-  repfotos() { const v = getV(form.id), T = TX.English, c = cli(v.clienteId); papel = { titulo: `Photo report ${c?.nombre || ''}` }; $('pbar').innerHTML = '<button class="pri" data-a="imprime">Imprimir o guardar PDF</button><button data-a="cerrar">Cerrar</button>'; const E = { Daño: 'Damage', Antes: 'Before', Durante: 'In progress', Después: 'After' }; $('papel').innerHTML = `<div class="dos">${cabeza(v.cia, T)}<div class="d" style="white-space:normal"><h2>${T.fotos}</h2>${esc(larga(hoy(), 'English'))}</div></div><p style="margin-bottom:18px">${[c?.nombre, v.direccion, v.titulo, v.aseguradora && T.aseg + ': ' + v.aseguradora, v.claim && T.claim + ': ' + v.claim, v.perdida && T.perd + ': ' + larga(v.perdida, 'English')].filter(Boolean).map(esc).join('<br>')}</p><div class="pf">${fotos.map((f, i) => `<figure><img src="${imgOk(f.datos)}" alt=""><figcaption>${i + 1}. ${esc(E[f.etiqueta] || '')}, uploaded ${esc(larga(iso(new Date(f.fecha)), 'English'))}</figcaption></figure>`).join('')}</div>`; $('dpap').showModal(); },
+  repfotos() { const v = getV(form.id), T = TX.English, c = cli(v.clienteId); papel = { titulo: `Photo report ${c?.nombre || ''}` }; $('pbar').innerHTML = '<button class="pri" data-a="imprime">Imprimir o guardar PDF</button><button data-a="cerrar">Cerrar</button>'; const E = { Daño: 'Damage', Antes: 'Before', Durante: 'In progress', Después: 'After' }; $('papel').innerHTML = `<div class="dos">${cabezaP(negocio(v.cia))}<div class="d" style="white-space:normal"><h2>${T.fotos}</h2>${esc(larga(hoy(), 'English'))}</div></div><p style="margin-bottom:18px">${[c?.nombre, v.direccion, v.titulo, v.aseguradora && T.aseg + ': ' + v.aseguradora, v.claim && T.claim + ': ' + v.claim, v.perdida && T.perd + ': ' + larga(v.perdida, 'English')].filter(Boolean).map(esc).join('<br>')}</p><div class="pf">${fotos.map((f, i) => `<figure><img src="${imgOk(f.datos)}" alt=""><figcaption>${i + 1}. ${esc(E[f.etiqueta] || '')}, uploaded ${esc(larga(iso(new Date(f.fecha)), 'English'))}</figcaption></figure>`).join('')}</div>`; $('dpap').showModal(); },
   modo(b) { modo = b.dataset.m; try { localStorage.setItem('agenda', modo); } catch {} pinta(); }, dia(b) { diaC = b.dataset.id; mesC = diaC.slice(0, 7); pinta(); }, enDia() { if (puede()) abreForm('pendientes', null, { fecha: diaC }); },
   mes(b) { const n = +b.dataset.n; if (!n) { diaC = hoy(); mesC = diaC.slice(0, 7); } else { const [a, m] = mesC.split('-').map(Number); mesC = iso(new Date(a, m - 1 + n, 1)).slice(0, 7); diaC = mesC === hoy().slice(0, 7) ? hoy() : mesC + '-01'; } pinta(); },
   async copia(b) { try { await navigator.clipboard.writeText(urlForm(b.dataset.id)); toast('Enlace copiado.'); } catch { toast('No se pudo copiar. Selecciona el enlace y cópialo.'); } },
   async lead(b) {
     const l = uno('leads', b.dataset.id); if (!l || b.disabled) return; b.disabled = true; const t = txt(l.telefono).replace(/\D/g, '').slice(-10), m = norm(txt(l.correo)), ya = all('clientes').find(c => (t.length === 10 && String(c.telefono || '').replace(/\D/g, '').slice(-10) === t) || (m && norm(c.correo) === m)), c = ya?.id || nid(), k = CIAS.includes(l.cia) ? l.cia : 'retail', v = nid();
     const tr = { cia: k, etapa: ETA[k][0][0], clienteId: c, titulo: txt(l.servicio) || 'Lead de la web', direccion: txt(l.direccion), notas: txt(l.mensaje, 1500), monto: 0, oficios: [], pagos: [], ganadaEl: '', creado: hoy() };
-    if (await haz(async () => { if (!ya) await put('clientes', c, { nombre: txt(l.nombre) || 'Sin nombre', telefono: txt(l.telefono), correo: txt(l.correo), direccion: txt(l.direccion), estado: 'Prospecto', origen: 'Página web', creado: hoy() }, true); await put('ventas', v, tr, true); await del('leads', b.dataset.id); await seguimientos(tr); })) toast(ya ? 'Trabajo agregado a un cliente que ya tenías.' : 'Cliente y trabajo agregados.'); b.disabled = false;
+    if (await haz(async () => { if (!ya) await put('clientes', c, { nombre: txt(l.nombre) || 'Sin nombre', telefono: txt(l.telefono), correo: txt(l.correo), direccion: txt(l.direccion), estado: 'Prospecto', origen: 'Página web', creado: hoy() }, true); await put('ventas', v, tr, true); await del('leads', b.dataset.id); await seguimientos(tr, v); })) toast(ya ? 'Trabajo agregado a un cliente que ya tenías.' : 'Cliente y trabajo agregados.'); b.disabled = false;
   },
   async noLead(b) { const i = b.dataset.id, l = uno('leads', i); if (l && await haz(() => del('leads', i))) toast('Lead descartado.', () => put('leads', i, l, true)); },
 });
@@ -245,6 +308,8 @@ A.demo = () => { dBase(); const e = demo; e.equipo.set('q1', { nombre: 'Daniela 
   for (const [i, q] of [['v1', 'q1'], ['v4', 'q2'], ['v5', 'q2'], ['v2', 'q1']]) e.ventas.set(i, { ...e.ventas.get(i), vendedorId: q });
   RECO_R.forEach(([etapa, titulo, tipo, dias], i) => e.reglas.set('g' + i, { etapa, titulo, tipo, dias, activa: 'Sí' }));
   e.estimados.set('e1', { tipo: 'Estimado', num: 1001, cia: 'retail', ventaId: 'v2', clienteId: 'c', fecha: hoy(), vence: mas(30), estado: 'Enviado', idioma: 'English', impuesto: 0, descuento: 0, creado: hoy(), items: [{ d: 'Exterior painting, two coats', c: 1, p: 6900 }, { d: 'Trim and touch-ups', c: 1, p: 900 }] });
+  RECO_C.forEach(([etapa, titulo, tituloEs, texto, textoEs, dias], i) => e.reglas.set('h' + i, { etapa, accion: 'Mandar correo', titulo, tituloEs, texto, textoEs, dias, activa: 'Sí' })); e.cola.set('k1', { clienteId: 'c', ventaId: 'v2', etapa: 'r2', asunto: 'Your estimate for Exterior painting', texto: '', enviarEl: mas(2), estado: 'Pendiente' });
   e.leads.set('l1', { nombre: 'Rosa Díaz', telefono: '555 010 7001', servicio: 'Roofing', mensaje: 'Tengo una gotera después de la tormenta.', cia: 'seguro', creado: hoy() }); pinta(); };
+const pintaBase = pinta; pinta = () => { pintaBase(); recibe(); };
 addEventListener('resize', marcaNav);
 arranca();

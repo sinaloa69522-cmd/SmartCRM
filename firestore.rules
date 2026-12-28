@@ -1,19 +1,28 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function miembro() {
-      // Cambia este correo por los de las personas que pueden usar el CRM, en minúsculas.
+    // El dueño. Cambia este correo por el tuyo, en minúsculas.
+    function dueno() {
       return request.auth != null
         && request.auth.token.email in ['tu-correo@ejemplo.com'];
+    }
+    // Empleados con acceso, desde la app: Más > Accesos.
+    function equipo() {
+      return request.auth != null && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/accesos/$(request.auth.token.email));
     }
     function texto(campo, largo) {
       return request.resource.data[campo] is string
         && request.resource.data[campo].size() <= largo;
     }
-    match /{document=**} {
-      allow read, write: if miembro();
+    match /{col}/{id} {
+      allow read: if dueno() || (col != 'accesos' && equipo());
+      allow create, update: if dueno()
+        || (!(col in ['accesos', 'ajustes', 'equipo', 'reglas', 'estado']) && equipo());
+      allow delete: if dueno()
+        || (col in ['pendientes', 'notas', 'fotos', 'leads', 'cola', 'respuestas'] && equipo());
     }
-    // El formulario web solo puede crear leads nuevos; no puede leer ni cambiar nada.
+    // El formulario web solo puede crear leads.
     match /leads/{id} {
       allow create: if request.resource.data.keys().hasOnly(['nombre','telefono','correo','direccion','servicio','mensaje','cia','creado'])
         && request.resource.data.keys().hasAll(['nombre','telefono','correo','direccion','servicio','mensaje','cia','creado'])
@@ -21,6 +30,18 @@ service cloud.firestore {
         && texto('telefono', 40) && texto('correo', 200) && texto('direccion', 200)
         && texto('servicio', 100) && texto('mensaje', 1500)
         && request.resource.data.cia in ['retail', 'seguro'] && texto('creado', 40);
+    }
+    // El cliente abre su estimado solo si tiene el enlace; nadie puede ver la lista.
+    match /publicos/{token} {
+      allow get: if true;
+    }
+    match /respuestas/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['token','tipo','fecha','firma','nombre','rev'])
+        && request.resource.data.keys().hasAll(['token','tipo','fecha','firma','nombre','rev'])
+        && request.resource.data.tipo in ['v', 'f'] && texto('token', 32)
+        && id == request.resource.data.tipo + '-' + request.resource.data.token
+        && exists(/databases/$(database)/documents/publicos/$(request.resource.data.token))
+        && texto('fecha', 40) && texto('firma', 300000) && texto('nombre', 120) && texto('rev', 10);
     }
   }
 }
