@@ -1,6 +1,6 @@
 // Pide siempre la versión más nueva; usa la copia guardada solo si no hay internet.
-const COPIA = 'smartcrm-v15';
-const ARCHIVOS = ['./', 'app.css', 'idioma.js', 'papel.js', 'app.js', 'portal.js', 'oficina.js', 'ia.js', 'llamada.js', 'mas.js', 'nube.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'iconos/icono-192.png'];
+const COPIA = 'smartcrm-v16';
+const ARCHIVOS = ['./', 'app.css', 'idioma.js', 'papel.js', 'app.js', 'portal.js', 'oficina.js', 'marketing.js', 'ia.js', 'llamada.js', 'mas.js', 'nube.js', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest', 'iconos/icono-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
 });

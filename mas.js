@@ -100,13 +100,13 @@ function botMsj() {
 $('dm-s').addEventListener('change', e => { const t = msj.T[e.target.value]; $('dm-x').value = t ? rellena(t[1], cli(msj.c), msj.v && getV(msj.v)) : ''; botMsj(); });
 $('dm-x').addEventListener('input', botMsj);
 $('dm-b').addEventListener('click', e => { const a = e.target.closest('[data-canal]'); if (a && $('dm-x').value.trim()) haz(() => put('notas', nid(), { clienteId: msj.c, texto: `${a.dataset.canal}: ${$('dm-x').value.trim()}`, fecha: new Date().toISOString() }, true)); });
-const grupo = () => { const g = $('cg').value, e = norm($('ce').value).trim(); return all('clientes').filter(c => c.noMolestar !== 'Sí' && (tel(c.telefono) || c.correo) && (g === 'todos' ? c.estado !== 'Inactivo' : g === 'frio' ? c.estado !== 'Inactivo' && (ult.get(c.id) || '') < mas(-30) : c.estado === g) && (!e || norm(c.etiquetas).split(',').some(x => x.trim() === e))).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')); };
+const grupo = () => { const g = $('cg').value, e = norm($('ce').value).trim(); return all('clientes').filter(c => c.noMolestar !== 'Sí' && (tel(c.telefono) || c.correo) && (g === 'todos' ? c.estado !== 'Inactivo' : g === 'frio' ? c.estado !== 'Inactivo' && (ult.get(c.id) || '') < mas(-30) : c.estado === g) && (!e || norm(c.etiquetas).split(',').some(x => x.trim() === e)) && (!$('ci').value || (c.idioma === 'Español') === ($('ci').value === 'Español'))).sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es')); };
 V.mensajes = () => {
   const L = all('plantillas').sort((a, b) => (a.nombre || '').localeCompare(b.nombre || '', 'es'));
   pon('lpl', L.map(p => fila('plantillas', p, p.nombre, p.texto)).join('') || `<p class="empty">Ya puedes usar ${PL.length} plantillas básicas en español e inglés desde cada cliente. Para cambiarlas, agrégalas a tu lista.</p><button data-a="recoP">Agregar y editar las básicas</button>`);
   $('cn').textContent = pl(grupo().length, 'persona recibirá el mensaje.', 'personas recibirán el mensaje.');
 };
-for (const i of ['cg', 'ce']) $(i).addEventListener('input', V.mensajes);
+for (const i of ['cg', 'ce', 'ci']) $(i).addEventListener('input', V.mensajes);
 $('fcam').addEventListener('submit', e => { e.preventDefault(); const G = grupo().map(c => c.id); if (!G.length) { toast('Nadie coincide con ese grupo.'); return; } msj = { grupo: G, i: 0, c: G[0], texto: $('ct').value }; pintaMsj(); });
 
 // ---------- equipo y comisiones

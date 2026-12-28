@@ -8,6 +8,7 @@ const AGENTES = [
   ['cobranza', 'Cobranza', 'Vigila saldos vencidos y por vencer', 'cobros', 'Carmen'],
   ['admin', 'Administración', 'Encuentra costos, facturas y datos que faltan', 'estimados', 'Laura'],
   ['atencion', 'Atención al cliente', 'Informa durante la obra y pide reseñas', 'corazon', 'Lucía'],
+  ['marketing', 'Marketing', 'Busca trabajo nuevo con clientes anteriores, publicaciones y campañas', 'mega', 'Valeria'],
 ];
 const confAg = a => dat().agentes?.[a] || {}, difD = f => /^\d{4}-\d\d-\d\d/.test(f || '') ? Math.round((new Date(hoy()) - new Date(f.slice(0, 10))) / 864e5) : 999;
 const haceD = n => n >= 999 ? 'sin registro de contacto' : n <= 0 ? 'último contacto hoy' : `último contacto hace ${pl(n, 'día', 'días')}`;
@@ -62,8 +63,9 @@ function revisaOficina() {
     }
     if (c && v.etapa !== 'perdida' && !fin && !c.telefono && !c.correo && !L.some(x => x.tp === 'contacto' && x.c === c.id)) pon1('admin', 'contacto', ['clientes', c.id], { c: c.id, t: c.nombre, p: 'No tiene teléfono ni correo', b: ['Editar cliente', 'editar', { k: 'clientes', id: c.id }] });
   }
+  revisaMarketing(pon1, men);
   // Lo que ya está en la agenda no se vuelve a pedir
-  return L.filter(x => { const f = x.ref && uno(...x.ref)?.agP?.[x.tp]; return !(f && f > h); }).map(x => { const Q = P.filter(p => p.agente === x.k); return { ...x, enA: Q.some(p => !p.hecho), hecho: Q.some(p => p.hecho && difD(p.hechoEl) < 3) }; }).filter(x => !x.hecho);
+  return L.filter(x => { const f = x.ref && uno(...x.ref)?.agP?.[x.tp]; return !(f && f > h); }).map(x => { const Q = P.filter(p => p.agente === x.k); return { ...x, enA: Q.some(p => !p.hecho), hecho: Q.some(p => p.hecho && difD(p.hechoEl) < (x.a === 'marketing' ? 60 : 3)) }; }).filter(x => !x.hecho);
 }
 
 let agSel = 'recepcion', ofi = [];
@@ -72,7 +74,7 @@ V.oficina = () => {
   ofi = revisaOficina(); const n = ofi.filter(x => !x.enA).length, [a, rol, que] = AGENTES.find(x => x[0] === agSel), C = confAg(a), I = ofi.filter(x => x.a === a);
   $('of-n').textContent = n ? `${pl(n, 'cosa', 'cosas')} por revisar entre tus agentes` : 'Todo al corriente';
   pon('ofi-g', AGENTES.map(([k, r, q, ic]) => { const m = cuenta(k), nm = nomAg(k); return `<button class="ag" data-a="agente" data-id="${k}" aria-pressed="${k === a}"><svg class="ic" aria-hidden="true"><use href="#i-${ic}"/></svg><span class="cu ${m ? 'on' : ''}">${m}</span><b>${esc(nm)}</b><small><span class="rol">${r}</span><span class="q">. ${q}</span></small></button>`; }).join(''));
-  pon('ofi-d', `<div class="bar"><h2>${esc(nomAg(a))}</h2><small>${rol}. ${que}</small>${a === 'recepcion' ? '<button data-a="llamada">Registrar llamada</button>' : ''}</div>${I.map((x, i) => `<div class="row v"><div class="g"><b>${esc(x.t)}</b><br><small>${esc(x.p)}</small>${notaIA(x)}</div><div class="acts">${x.enA ? '<span class="tag">En tu agenda</span>' : ''}${x.m ? `<button class="pri" data-a="agmsj" data-id="${esc(x.k)}">${x.tp === 'msj' ? 'Contestar' : 'Preparar mensaje'}</button>` : ''}<button ${x.m ? '' : 'class="pri"'} data-a="${x.b[1]}"${Object.entries(x.b[2]).map(([p, q]) => ` data-${p}="${esc(q)}"`).join('')}>${x.b[0]}</button>${x.fijo || x.enA ? '' : `<button data-a="agagenda" data-id="${esc(x.k)}">A la agenda</button><button data-a="agpospone" data-id="${esc(x.k)}">Posponer</button>`}</div></div>`).join('') || vacio('No hay nada pendiente en esta área.')}`);
+  pon('ofi-d', `<div class="bar"><h2>${esc(nomAg(a))}</h2><small>${rol}. ${que}</small>${a === 'recepcion' ? '<button data-a="llamada">Registrar llamada</button>' : ''}</div>${I.map((x, i) => `<div class="row v"><div class="g"><b>${esc(x.t)}</b><br><small>${esc(x.p)}</small>${notaIA(x)}</div><div class="acts">${x.enA ? '<span class="tag">En tu agenda</span>' : ''}${x.m ? `<button class="pri" data-a="agmsj" data-id="${esc(x.k)}">${x.tp === 'msj' ? 'Contestar' : 'Preparar mensaje'}</button>` : ''}<button ${x.m ? '' : 'class="pri"'} data-a="${x.b[1]}"${Object.entries(x.b[2]).map(([p, q]) => ` data-${p}="${esc(q)}"`).join('')}>${x.b[0]}</button>${x.fijo || x.enA ? '' : `<button data-a="agagenda" data-id="${esc(x.k)}">A la agenda</button><button data-a="agpospone" data-id="${esc(x.k)}">Posponer</button>`}</div></div>`).join('') || vacio('No hay nada pendiente en esta área.')}${a === 'marketing' ? origenes() : ''}`);
   if (!$('ofi-c').contains(document.activeElement)) pon('ofi-c', `<h2>Cómo trabaja</h2><div class="gr2"><label class="l">Nombre<input id="ag-nombre" maxlength="30" value="${esc(nomAg(a))}"></label><label class="l">Cuando encuentra algo<select id="ag-modo"><option value="">Solo me avisa aquí</option><option value="auto" ${C.modo === 'auto' ? 'selected' : ''}>Lo anota solo en la agenda</option></select></label><label class="l">Le toca a<select id="ag-resp">${quien().map(([v, t]) => `<option value="${esc(v)}" ${v === (C.resp || '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>`);
 };
 $('ofi-c').addEventListener('change', async e => { const c = e.target.id.slice(3), a = agSel; if (!['nombre', 'modo', 'resp'].includes(c)) return; const v = e.target.value.trim(); e.target.blur(); if (demo) { toast('En el ejemplo no se guardan cambios.'); return; } if (await haz(() => put('ajustes', 'negocio', { ...dat(), agentes: { ...dat().agentes, [a]: { ...confAg(a), [c]: v } } }, true))) toast(c === 'modo' && v ? 'Listo. Anotará su trabajo en la agenda cada vez que abras la app.' : 'Guardado.'); });
