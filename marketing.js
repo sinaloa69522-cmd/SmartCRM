@@ -1,5 +1,5 @@
 // Agente de marketing: clientes que conviene volver a buscar, publicaciones, campañas de temporada y de dónde llega la gente.
-// Igual que los demás, usa reglas fijas y deja el texto listo. No publica ni envía nada solo.
+// Igual que los demás, usa reglas fijas y deja el texto listo. Lo que se publica está en publica.js.
 const TEMPORADA = [ // meses, tema, inglés, español
   [[11, 0, 1], 'proyectos de interior para el invierno', 'winter is a great time for indoor projects like kitchens, bathrooms, flooring and painting. Would you like an estimate? Just reply to this message.', 'el invierno es buen momento para proyectos de interior como cocina, baño, pisos y pintura. ¿Quieres un estimado? Solo responde a este mensaje.'],
   [[2, 3, 4], 'revisión del techo en primavera', 'spring storms can be hard on your roof, siding and gutters. Would you like us to take a look? Just reply to this message.', 'las tormentas de primavera pueden dañar el techo, el siding y los gutters. ¿Quieres que los revisemos? Solo responde a este mensaje.'],
@@ -31,6 +31,7 @@ function revisaMarketing(pon1, men) {
   if (!S().ajustes.has('negocio')) return;
   const A = ['ajustes', 'negocio'], tem = TEMPORADA.find(x => x[0].includes(new Date().getMonth())), G = all('clientes').filter(c => c.estado === 'Cliente' && paraGrupo(c));
   for (const [tp, idm, L] of [['campEn', 'English', G.filter(c => !esEsp(c))], ['campEs', 'Español', G.filter(esEsp)]]) if (L.length >= 3) pon1('marketing', tp, A, { t: idm === 'English' ? 'Campaña en inglés' : 'Campaña en español', p: `Idea de temporada: ${tem[1]}. ${pl(L.length, 'cliente la recibiría', 'clientes la recibirían')}`, b: ['Preparar campaña', 'campana', { id: idm }] });
+  if (!all('publicaciones').some(p => p.estado !== 'Error' && p.estado !== 'Cancelada' && (p.fecha || '') > new Date(Date.now() - 7 * 864e5).toISOString())) pon1('marketing', 'anuncio', A, { t: 'Anuncio para tus redes', p: 'Llevas más de una semana sin publicar desde la app', b: ['Preparar anuncio', 'publica', { id: '' }] });
   if (fin.length && !dat().resena) pon1('marketing', 'enlace', A, { t: 'Reseñas de Google', p: 'Falta tu enlace para pedir reseñas', b: ['Abrir ajustes', 'ir', { v: 'ajustes' }] });
 }
 
@@ -40,21 +41,9 @@ function origenes() {
   return `<h3 style="margin:26px 0 10px">De dónde llegaron tus clientes en 90 días</h3>${G.map(([o, n]) => barra(o, n, mx, `${pl(n, 'cliente', 'clientes')}, ${$$(sum(T.filter(v => vend(v) && org.get(v.clienteId) === o), total))} vendido`)).join('') || vacio('No hay clientes nuevos en estos días.')}`;
 }
 
-// ---------- publicación para redes: sin nombre, dirección ni precio del cliente
-let pubId = null;
-const textoPub = (v, es) => {
-  const yo = marca(v.cia), t = dat().telefono, of = [...new Set((v.oficios || []).map(o => o.t).filter(x => x && x !== 'Otro'))].join(', ');
-  return es ? `¡Otro proyecto terminado! 🏠\n\n${v.titulo}${of ? `\nTrabajos: ${of}` : ''}\n\n¿Tienes un proyecto en mente? Escríbenos${t ? ` o llama al ${t}` : ''} para pedir tu estimado.\n\n${yo}` : `Another project completed! 🏠\n\n${v.titulo}${of ? `\nWork: ${of}` : ''}\n\nHave a project in mind? Message us${t ? ` or call ${t}` : ''} to request an estimate.\n\n${yo}`;
-};
 let campana = null; // campaña abierta, para no volver a sugerirla después de enviarla
-$('pb-i').addEventListener('change', () => { const v = getV(pubId); if (v) $('pb-x').value = textoPub(v, $('pb-i').value === 'Español'); });
 $('fcam').addEventListener('submit', () => { if (campana && grupo().length) { const x = campana; campana = null; haz(() => pospone(x, 60)); } });
 Object.assign(A, {
-  publica(b) { const v = getV(b.dataset.id); if (!v) return; pubId = b.dataset.id; $('pb-i').value = 'English'; $('pb-x').value = textoPub(v, false); $('pb-c').hidden = !navigator.share; $('pb-r').innerHTML = REDES.filter(([k]) => okRed(dat().redes?.[k])).map(([k, n]) => `<a class="btn" target="_blank" rel="noopener" href="${esc(dat().redes[k])}">Abrir ${n}</a>`).join(''); $('dpub').showModal(); },
-  async pubcopia() { try { await navigator.clipboard.writeText($('pb-x').value); toast('Texto copiado. Pégalo en tu publicación.'); } catch { $('pb-x').select(); toast('No se pudo copiar. Selecciona el texto y cópialo.'); } },
-  async pubmanda() { try { await navigator.share({ text: $('pb-x').value }); } catch {} }, // cerrar el menú de compartir no es un error
-  pubfotos() { const i = pubId; $('dpub').close(); abreForm('ventas', i); },
-  async publista(b) { const x = { ref: ['ventas', pubId], tp: 'publica' }; b.disabled = true; if (await haz(() => pospone(x, 3650))) { $('dpub').close(); toast('Listo. Ya no te lo vuelve a pedir.', () => pospone(x, 0)); } b.disabled = false; },
   campana(b) {
     const es = b.dataset.id === 'Español', tem = TEMPORADA.find(x => x[0].includes(new Date().getMonth())); location.hash = 'mensajes';
     $('cg').value = 'Cliente'; $('ce').value = ''; $('ci').value = b.dataset.id; $('ct').value = es ? `Hola {nombre}, somos {negocio}: ${tem[3]}` : `Hi {nombre}, this is {negocio}: ${tem[2]}`; campana = { ref: ['ajustes', 'negocio'], tp: es ? 'campEs' : 'campEn' };

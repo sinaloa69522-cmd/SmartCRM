@@ -1,5 +1,5 @@
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const COLS=['clientes','ventas','pendientes','notas','ajustes','subs','equipo','estimados','plantillas','reglas','leads','cola','respuestas','estado','ia'],nuevoS=()=>Object.fromEntries(COLS.map(c=>[c,new Map()]));
+const COLS=['clientes','ventas','pendientes','notas','ajustes','subs','equipo','estimados','plantillas','reglas','leads','cola','respuestas','estado','ia','publicaciones'],nuevoS=()=>Object.fromEntries(COLS.map(c=>[c,new Map()]));
 const real=nuevoS();let demo=null,db=null,dl=null,vivo=false,fallo='',listos=new Set(),vista='hoy',cia='',lim=150,nube=null,fuera=false,undo=null,tt=0,form=null,fichaId=null;
 const S=()=>demo||real,all=c=>[...S()[c].entries()].map(([id,d])=>({...d,id}));
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),hoy=()=>iso(new Date()),mas=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};

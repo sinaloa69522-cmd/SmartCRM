@@ -7,6 +7,7 @@ const SEC = [
   ['reportes', 'Reportes', 'Ventas, ganancia, cierres y comisiones'], ['subs', 'Subcontratistas', 'Seguro, W-9, licencia y trabajos'],
   ['equipo', 'Equipo de ventas', 'Vendedores y comisiones'], ['mensajes', 'Mensajes', 'Plantillas y mensajes a un grupo'],
   ['automatico', 'Seguimientos automáticos', 'Pendientes que se crean solos'], ['formulario', 'Website y redes sociales', 'Recibe leads directo en el CRM'],
+  ['publicar', 'Publicaciones', 'Fotos y anuncios para tus redes sociales'],
   ['robot', 'Envíos automáticos', 'Correos que salen solos, avisos y respaldo'], ['ia', 'Inteligencia artificial', 'Escribe respuestas y resume trabajos'], ['accesos', 'Accesos', 'Usuario y contraseña para tus empleados'],
   ['ajustes', 'Ajustes', 'Tu negocio, etapas y copias de tus datos'],
 ];

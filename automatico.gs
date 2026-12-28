@@ -9,9 +9,11 @@ function instalar() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('revisar').timeBased().everyMinutes(10).create();
   if (claveIA()) ScriptApp.newTrigger('agentesIA').timeBased().everyMinutes(1).create();
+  if (claveBuffer()) ScriptApp.newTrigger('redes').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('cadaManana').timeBased().everyDays(1).atHour(7).create();
   ScriptApp.newTrigger('respaldo').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(5).create();
   revisar();
+  if (claveBuffer()) leeCanales(); else guarda('estado/redes', { lista: false });
   const falla = claveIA() && pruebaIA();
   if (claveIA()) guarda('estado/ia', { error: falla });
   MailApp.sendEmail({ to: yo(), subject: en ? 'SmartCRM: automatic emails connected' : 'SmartCRM: envíos conectados', body: (en ? 'Done. Automatic emails are now connected.' : 'Listo. Los envíos automáticos ya están conectados.') + (claveIA() ? '\n' + (falla || (en ? 'Artificial intelligence is connected too.' : 'La inteligencia artificial también quedó conectada.')) : '') + (en ? '\n\nChoose what it should do in More > Automatic emails:\n' : '\n\nElige qué quieres que haga en Más > Envíos automáticos:\n') + APP });
@@ -166,6 +168,85 @@ function escribeIA(A, q) {
   const t = (R.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
   if (R.stop_reason !== 'end_turn' || !t) return mal('Claude no pudo escribir este texto. Escríbelo tú o cambia la indicación.');
   guarda('ia/' + q.id, { estado: 'Listo', texto: t.slice(0, 4000), listo: new Date().toISOString(), error: '' });
+}
+
+// ---------- publicaciones en redes (opcional), por medio de Buffer
+// La clave vive solo en Propiedades de la secuencia de comandos, con el nombre BUFFER_KEY. Solo sale lo que el dueño o su equipo aprobó en la app.
+const claveBuffer = () => PropertiesService.getScriptProperties().getProperty('BUFFER_KEY') || '';
+const leeJ = t => { try { return JSON.parse(t) || []; } catch (e) { return []; } };
+const DATOS_RED = { facebook: { facebook: { type: 'post' } }, instagram: { instagram: { type: 'post', shouldShareToFeed: true } }, googlebusiness: { google: { type: 'whats_new' } }, tiktok: null, linkedin: null };
+function revisaBuffer(r) {
+  const c = r.getResponseCode();
+  if (c === 401 || c === 403) throw new Error('La clave de Buffer no funciona o le faltan permisos. Crea otra y cambia BUFFER_KEY en Google Apps Script.');
+  if (c === 429) throw new Error('Buffer llegó a su límite de uso. Intenta más tarde.');
+  if (c >= 300) throw new Error('Buffer no aceptó la petición (' + c + ').');
+  return JSON.parse(r.getContentText() || '{}');
+}
+function buffer(consulta, variables) {
+  const d = revisaBuffer(UrlFetchApp.fetch('https://api.buffer.com', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + claveBuffer() }, payload: JSON.stringify({ query: consulta, variables: variables || {} }) }));
+  if (d.errors && d.errors.length) throw new Error(String(d.errors[0].message).slice(0, 300));
+  return d.data;
+}
+function leeCanales() {
+  try {
+    const L = []; buffer('query { account { organizations { id } } }').account.organizations.forEach(o => buffer('query C($i: ChannelsInput!) { channels(input: $i) { id name displayName service isDisconnected isLocked } }', { i: { organizationId: o.id } }).channels.forEach(c => { if (c.service in DATOS_RED && !c.isDisconnected && !c.isLocked) L.push({ id: c.id, n: String(c.displayName || c.name).slice(0, 80), s: c.service, o: o.id }); }));
+    guarda('estado/redes', { lista: true, canales: JSON.stringify(L), error: L.length ? '' : 'Buffer está conectado, pero todavía no tiene ninguna cuenta. Conecta ahí tu Facebook, Instagram o Google.' });
+  } catch (e) { guarda('estado/redes', { lista: true, error: String(e.message).slice(0, 300) }); }
+}
+function subeFoto(org, id) {
+  const d = leeDoc('publifotos/' + id); if (!d) throw new Error('No se encontró una de las fotos.');
+  const b = Utilities.base64Decode(d.datos.split(',')[1]), m = t => Utilities.base64Encode(t);
+  return revisaBuffer(UrlFetchApp.fetch('https://uploads.buffer.com/uploads', { method: 'post', contentType: 'application/offset+octet-stream', muteHttpExceptions: true, payload: b,
+    headers: { Authorization: 'Bearer ' + claveBuffer(), 'Tus-Resumable': '1.0.0', 'Upload-Length': String(b.length), 'Upload-Metadata': 'filename ' + m(id + '.jpg') + ',organizationId ' + m(org) } })).id;
+}
+const borraFotos = q => leeJ(q.fotos).forEach(f => { try { pide('delete', ruta('publifotos/' + f)); } catch (e) {} });
+
+// Cada 5 minutos: manda lo aprobado, cancela lo que pidieron quitar y confirma lo que ya salió.
+function redes() {
+  if (!claveBuffer()) return; const c = LockService.getScriptLock(); if (!c.tryLock(20000)) return;
+  try {
+    const P = PropertiesService.getScriptProperties(), A = leeDoc('ajustes/negocio') || {}, ya = new Date();
+    if (ya - new Date(P.getProperty('canalesEl') || 0) > 36e5) { P.setProperty('canalesEl', ya.toISOString()); leeCanales(); }
+    busca('publicaciones', 'estado', 'Quitar').forEach(quitaPub);
+    busca('publicaciones', 'estado', 'Pide').slice(0, 4).forEach(q => mandaPub(A, q));
+    // Las primeras 2 horas pregunta cada 5 minutos; después, una vez por hora, hasta 2 días
+    busca('publicaciones', 'estado', 'Programada').filter(q => { const m = (ya - new Date(q.fecha)) / 6e4; return m > 1 && m < 2880 && (m < 120 || m % 60 < 5); }).slice(0, 10).forEach(q => confirmaPub(A, q));
+  } finally { c.releaseLock(); }
+}
+function avisaPub(A, q, texto) {
+  if (!activo(A, 'autoAvisos', true) || MailApp.getRemainingDailyQuota() <= 10) return; const en = ingles(A);
+  MailApp.sendEmail({ to: yo(), subject: en ? 'A social media post did not go out' : 'Una publicación no salió', body: String(q.texto).slice(0, 200) + '\n\n' + texto + '\n\n' + (en ? 'Open your CRM: ' : 'Abre tu CRM: ') + APP + '#publicar' });
+}
+const fallasPub = R => R.filter(r => r.error).map(r => r.n + ': ' + r.error).join('\n');
+function mandaPub(A, q) {
+  guarda('publicaciones/' + q.id, { estado: 'Enviando', enviando: new Date().toISOString() }); // antes de mandar: nunca sale dos veces
+  const R = [], sub = {}, F = leeJ(q.fotos), tarde = q.ahora === true || new Date(q.fecha) - Date.now() < 12e4;
+  leeJ(q.canales).forEach(c => {
+    const r = { s: c.s, n: c.n }; R.push(r);
+    try {
+      const ids = (c.s === 'googlebusiness' ? F.slice(0, 1) : F).map(f => sub[c.o + f] || (sub[c.o + f] = subeFoto(c.o, f)));
+      const p = buffer('mutation P($i: CreatePostInput!) { createPost(input: $i) { __typename ... on PostActionSuccess { post { id } } ... on MutationError { message } } }', { i: { channelId: c.id, text: c.s === 'googlebusiness' && q.textoG ? q.textoG : q.texto, schedulingType: 'automatic', needsApproval: false, mode: tarde ? 'shareNow' : 'customScheduled', ...(!tarde && { dueAt: q.fecha }), assets: ids.map(id => ({ image: { id } })), ...(DATOS_RED[c.s] && { metadata: DATOS_RED[c.s] }) } }).createPost;
+      if (p.post) r.id = p.post.id; else r.error = String(p.message || p.__typename).slice(0, 300);
+    } catch (e) { r.error = String(e.message).slice(0, 300); }
+  });
+  const bien = R.some(r => r.id);
+  guarda('publicaciones/' + q.id, { estado: bien ? 'Programada' : 'Error', resultado: JSON.stringify(R), ...(tarde && { fecha: new Date().toISOString() }) }); borraFotos(q);
+  if (fallasPub(R)) avisaPub(A, q, fallasPub(R));
+}
+function confirmaPub(A, q) {
+  const R = leeJ(q.resultado); let nueva = false;
+  R.filter(r => r.id && !r.ok && !r.error).forEach(r => { try {
+    const p = buffer('query P($i: PostInput!) { post(input: $i) { status externalLink error { message } } }', { i: { id: r.id } }).post;
+    if (p.status === 'sent') { r.ok = true; r.link = p.externalLink || ''; } else if (p.status === 'error') { r.error = String(p.error && p.error.message || 'No salió.').slice(0, 300); nueva = true; }
+  } catch (e) {} });
+  const falta = R.some(r => r.id && !r.ok && !r.error);
+  guarda('publicaciones/' + q.id, { resultado: JSON.stringify(R), estado: falta ? 'Programada' : R.some(r => r.ok) ? 'Publicada' : 'Error' });
+  if (nueva) avisaPub(A, q, fallasPub(R));
+}
+function quitaPub(q) {
+  const R = leeJ(q.resultado); let mal = '';
+  R.filter(r => r.id && !r.ok).forEach(r => { try { const d = buffer('mutation D($i: DeletePostInput!) { deletePost(input: $i) { __typename } }', { i: { id: r.id } }).deletePost; if (['DeletePostSuccess', 'NotFoundError'].indexOf(d.__typename) < 0) mal = d.__typename; } catch (e) { mal = String(e.message); } });
+  guarda('publicaciones/' + q.id, mal ? { estado: 'Programada', error: 'No se pudo cancelar. Bórrala directo en Buffer.' } : { estado: 'Cancelada', error: '' }); borraFotos(q);
 }
 
 // ---------- cada mañana
