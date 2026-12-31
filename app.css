@@ -79,3 +79,30 @@ nav{position:fixed;inset:auto 0 0;display:flex;background:var(--bg);border-top:1
 .opc{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}.opc input,#pb-r input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0}.fotos button[aria-pressed=true]{outline:3px solid var(--btn);outline-offset:-3px}.fotos button[aria-pressed=false] img{opacity:.55}#pb-p img{aspect-ratio:auto;border-radius:8px;border:1px solid var(--line)}#pb-f:empty{display:none}
 .row .acts .tag{align-self:center}
 #vi-l{display:grid;gap:12px}.clip{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px}.clip>img{width:84px;height:84px;object-fit:cover;border-radius:8px;flex:none}.clip>.g{flex:1 1 220px}#vi-v,#pb-vp{display:block;max-width:100%;max-height:60vh;margin:10px 0;border-radius:10px;background:#000}
+
+/* ---------- tarjetas con más vida: profundidad, tendencia, avance y movimiento corto */
+.app{--som:light-dark(0 1px 2px #0f172a0d,0 1px 2px #0004),light-dark(0 4px 14px #0f172a0d,0 4px 14px #0003);--alza:light-dark(0 2px 4px #0f172a14,0 2px 4px #0005),light-dark(0 12px 28px #0f172a1f,0 12px 28px #0006);--tenue:color-mix(in srgb,var(--barra) 10%,transparent);--c2:var(--franja,var(--mut))}
+.pan,.kpi>div,.ag,.sec,.card{box-shadow:var(--som)}.kpi>div,.ag,.sec,.card,.eqp button{transition:transform .18s,box-shadow .18s,border-color .18s}
+.kpi>.kx{position:relative;overflow:hidden;gap:4px;padding-bottom:16px}.kl{position:absolute;inset:0;z-index:1;width:100%;background:transparent!important;border:0;border-radius:inherit!important}.kl:focus-visible{outline-offset:-3px}
+.kh{display:flex;justify-content:space-between;align-items:center;gap:8px}.kh .ic{width:36px;height:36px;padding:8px;border-radius:10px;background:var(--tenue);color:var(--barra)}.kpi .kx b{font-size:29px;letter-spacing:-.01em}.ke{margin-top:auto;padding-top:10px;display:grid;gap:6px}
+.pt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--barra)}.pt.seguro{background:var(--c2)}
+.chi{display:block;width:100%;height:34px;overflow:visible}.chi path{fill:none;stroke:var(--barra);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.chi .a{fill:var(--tenue);stroke:none}
+.avz{display:flex;gap:2px;height:7px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--line) 70%,transparent);margin-top:4px}.avz i{display:block;background:var(--barra);border-radius:99px}.avz.dos i{border-radius:0}.avz i.seguro{background:var(--c2)}.row .avz{max-width:260px;margin-top:8px}
+.emb i{background:linear-gradient(90deg,color-mix(in srgb,var(--barra) 72%,var(--bg)),var(--barra))}
+.eqp{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:10px}.eqp button{justify-content:start;text-align:left;gap:12px;padding:11px 12px;border-radius:12px}.eqp .g{flex:1}.eqp b,.eqp small{display:block}.eqp b{font-weight:600}.eqp small{font-weight:400;font-size:13px}.eqp .ic{width:38px;height:38px;padding:9px;border-radius:10px;background:var(--tenue);color:var(--barra)}
+.ag .ic,.sec .ic,.ini{background:var(--tenue)}.ag{position:relative}
+.card{border-radius:12px;padding:14px;gap:7px;margin-bottom:10px}.cx{display:flex;gap:10px;align-items:start}.cx .ini{width:34px;height:34px;font-size:12px}.cx>div{flex:1}.cx small{display:block;line-height:1.4}.card .num{font:700 20px/1.2 "Inter Tight",Inter,sans-serif}.card button.av{margin-top:4px}
+.chs{display:flex;flex-wrap:wrap;gap:5px}.chs span{font-size:12px;font-weight:500;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--mut)}
+.col{border-radius:14px;min-height:150px;background:color-mix(in srgb,var(--line) 30%,var(--soft))}.kpi small>span{font-size:inherit}
+.pri{box-shadow:0 1px 2px #0f172a26}
+@media(hover:hover){.kpi>.kx:hover,.ag:hover,.sec:hover,.card:hover,.eqp button:hover{transform:translateY(-2px);box-shadow:var(--alza);border-color:color-mix(in srgb,var(--barra) 45%,var(--line))}.pan>.row{transition:background .15s}.pan>.row:hover{background:linear-gradient(90deg,transparent,var(--tenue) 8%,var(--tenue) 92%,transparent)}}
+button:active{transform:scale(.98)}.kl:active{transform:none}
+/* Encabezado de Hoy, solo en el diseño original */
+:root:not([data-dis]) .saludo{position:relative;color:#fff;border-radius:18px;padding:26px 28px;margin-bottom:20px;align-items:center;background:radial-gradient(circle at 88% -30%,#ffffff24,transparent 46%),linear-gradient(120deg,var(--marca) 40%,color-mix(in srgb,var(--marca) 74%,#000));border-bottom:4px solid var(--franja,transparent);box-shadow:var(--som)}
+:root:not([data-dis]) #dia{color:#ffffffd9}:root:not([data-dis]) .saludo button:not(.pri){background:#ffffff1f;color:#fff;border-color:#ffffff59}:root:not([data-dis]) .saludo button:not(.pri):hover{background:#ffffff33}
+@keyframes sube{from{opacity:0;transform:translateY(10px)}}@keyframes crece{from{transform:scaleX(0)}}
+.entra .kpi>div,.entra .ag,.entra .sec,.entra .pan,.entra .col,.entra .saludo{animation:sube .38s cubic-bezier(.2,.7,.3,1) backwards}.entra :is(.kpi>div,.ag,.sec,.col):nth-child(2){animation-delay:.05s}.entra :is(.kpi>div,.ag,.sec,.col):nth-child(3){animation-delay:.1s}.entra :is(.kpi>div,.ag,.sec,.col):nth-child(n+4){animation-delay:.15s}.entra .emb i,.entra .avz i{animation:crece .6s .15s cubic-bezier(.2,.7,.3,1) backwards;transform-origin:left}
+@media(max-width:560px){.kh .ic{width:30px;height:30px;padding:6px}.kpi .kx b{font-size:23px}.eqp{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.eqp button{padding:9px;gap:8px}.eqp .ic{width:32px;height:32px;padding:7px}.eqp b{font-size:14px}.eqp small{font-size:12px}:root:not([data-dis]) .saludo{padding:20px 16px;border-radius:16px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.kpi>.kx:hover,.ag:hover,.sec:hover,.card:hover,.eqp button:hover,button:active{transform:none!important}}
+@media print{.entra *{animation:none!important}}
+:root[data-dis=arriba] .eqp button{border-radius:14px}:root[data-dis=oscuro] .app{--c2:color-mix(in srgb,var(--marca) 42%,#fff)}
